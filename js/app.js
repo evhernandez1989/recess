@@ -42,7 +42,7 @@ function who() {
     <div class="grid players">
       ${ps.map((p) => `
         <button class="pcard" data-id="${p.id}">
-          <span class="av" style="--bg:${avBg(p.avatar)}">${p.avatar}</span>
+          <span class="av" data-bg="${avBg(p.avatar)}">${p.avatar}</span>
           <span class="pname">${esc(p.name)}</span>
           <span class="pmeta">${STAR}<b>${store.totalStars(p)}</b></span>
         </button>`).join('')}
@@ -61,13 +61,9 @@ function who() {
   holdToOpen(app.querySelector('[data-act="hold"]'), parents);
 }
 
-// CSP-friendly: inline style="" attributes are swapped for CSS variables set from JS.
+// CSP-friendly: colors ride in data-bg and are applied as CSS variables from JS.
 function fixAvatarBgs() {
-  app.querySelectorAll('[style]').forEach((el) => {
-    const m = /--bg:([^;]+)/.exec(el.getAttribute('style'));
-    el.removeAttribute('style');
-    if (m) el.style.setProperty('--bg', m[1]);
-  });
+  app.querySelectorAll('[data-bg]').forEach((el) => el.style.setProperty('--bg', el.dataset.bg));
 }
 
 function holdToOpen(btn, fn) {
@@ -95,7 +91,7 @@ function newPlayer() {
       </div>
       <p class="q">Pick your buddy</p>
       <div class="avgrid">
-        ${AVATARS.map(([a, bg]) => `<button class="avpick${a === st.avatar ? ' sel' : ''}" data-av="${a}" style="--bg:${bg}" aria-label="${a}">${a}</button>`).join('')}
+        ${AVATARS.map(([a, bg]) => `<button class="avpick${a === st.avatar ? ' sel' : ''}" data-av="${a}" data-bg="${bg}" aria-label="${a}">${a}</button>`).join('')}
       </div>
       <button class="btn btn-green btn-big" data-act="save" disabled>Let's play!</button>
     </div>
@@ -132,7 +128,7 @@ function games(id) {
   render(`
     <div class="topbar">
       <button class="back" data-act="back" aria-label="Switch player">${BACK}</button>
-      <div class="me"><span class="av sm" style="--bg:${avBg(p.avatar)}">${p.avatar}</span><h1 class="title sm">Hi, ${esc(p.name)}!</h1></div>
+      <div class="me"><span class="av sm" data-bg="${avBg(p.avatar)}">${p.avatar}</span><h1 class="title sm">Hi, ${esc(p.name)}!</h1></div>
       <span class="pmeta big">${STAR}<b>${store.totalStars(p)}</b></span>
     </div>
     <div class="games">
@@ -164,7 +160,7 @@ function levels(id) {
     <div class="topbar">
       <button class="back" data-act="back" aria-label="Back to games">${BACK}</button>
       <h1 class="title sm">${track === 'tap' ? 'Letter Hoops' : 'Typing Hoops'}</h1>
-      <span class="me"><span class="av sm" style="--bg:${avBg(p.avatar)}">${p.avatar}</span></span>
+      <span class="me"><span class="av sm" data-bg="${avBg(p.avatar)}">${p.avatar}</span></span>
     </div>
     <div class="lvls">
       ${list.map((l, n) => {
@@ -262,7 +258,7 @@ function parents() {
         const n = levelsFor(track).length;
         const tricky = track === 'type' ? store.trickyKeys(p) : [];
         return `<div class="prow">
-          <span class="av sm" style="--bg:${avBg(p.avatar)}">${p.avatar}</span>
+          <span class="av sm" data-bg="${avBg(p.avatar)}">${p.avatar}</span>
           <div class="pinfo">
             <b>${esc(p.name)}</b> <span class="muted">age ${ageInfo(p.age).label} · ${track === 'tap' ? 'Letter Hoops' : 'Typing Hoops'}</span>
             <div class="facts">
