@@ -2,6 +2,30 @@ import * as store from './store.js';
 import { AGES, ageInfo, levelsFor } from './levels.js';
 import { sfx, say, setSound, setVoice, unlockAudio, canSpeak } from './sound.js';
 import { playHoops } from './hoops.js';
+import { playSpell } from './spell.js';
+import { SPELL_TAP, SPELL_TYPE, SPELL_START } from './spelling-data.js';
+import { playMath, MATH_TAP, MATH_TYPE, MATH_START } from './math.js';
+
+const GAMES = {
+  hoops: {
+    title: (t) => (t === 'tap' ? 'Letter Hoops' : 'Typing Hoops'),
+    sub: (t) => (t === 'tap' ? 'Find the letter, make the shot' : 'Type to shoot'),
+    levels: (t) => levelsFor(t), start: (age) => ageInfo(age).start, play: playHoops,
+    noun: 'baskets', good: 'Great shooting!', bestLabel: 'words/min', practice: 'Keys to practice',
+  },
+  spell: {
+    title: () => 'Spelling Bee',
+    sub: (t) => (t === 'tap' ? 'Letters and first words' : 'Hear it, spell it'),
+    levels: (t) => (t === 'tap' ? SPELL_TAP : SPELL_TYPE), start: (age) => SPELL_START[age] || 1, play: playSpell,
+    noun: 'right first try', good: 'Great spelling!', practice: 'Words to practice',
+  },
+  math: {
+    title: () => 'Math Dash',
+    sub: (t) => (t === 'tap' ? 'Count and add' : 'Race to the finish'),
+    levels: (t) => (t === 'tap' ? MATH_TAP : MATH_TYPE), start: (age) => MATH_START[age] || 1, play: playMath,
+    noun: 'right first try', good: 'Speedy math!', bestLabel: 'points', practice: 'Facts to practice',
+  },
+};
 
 const app = document.getElementById('app');
 const AVATARS = [
@@ -124,7 +148,7 @@ function newPlayer() {
 function games(id) {
   const p = store.getPlayer(id);
   if (!p) return who();
-  const tapper = store.trackOf(p) === 'tap';
+  const track = store.trackOf(p);
   render(`
     <div class="topbar">
       <button class="back" data-act="back" aria-label="Switch player">${BACK}</button>
@@ -132,37 +156,42 @@ function games(id) {
       <span class="pmeta big">${STAR}<b>${store.totalStars(p)}</b></span>
     </div>
     <div class="games">
-      <button class="gcard hoops" data-act="hoops">
+      <button class="gcard hoops" data-game="hoops">
         <span class="art"><span class="mini-hoop"></span><img src="img/ball.svg" alt=""></span>
-        <span class="gname">${tapper ? 'Letter Hoops' : 'Typing Hoops'}</span>
-        <span class="gsub">${tapper ? 'Find the letter, make the shot' : 'Type to shoot'}</span>
+        <span class="gname">${GAMES.hoops.title(track)}</span>
+        <span class="gsub">${GAMES.hoops.sub(track)}</span>
       </button>
-      <div class="gcard soon spell" aria-disabled="true">
-        <span class="art">🐝</span><span class="gname">Spelling Bee</span><span class="badge">Coming soon</span>
-      </div>
-      <div class="gcard soon math" aria-disabled="true">
-        <span class="art">🧮</span><span class="gname">Math Dash</span><span class="badge">Coming soon</span>
-      </div>
+      <button class="gcard spell" data-game="spell">
+        <span class="art"><span class="comb"></span><span class="gbee">🐝</span></span>
+        <span class="gname">Spelling Bee</span>
+        <span class="gsub">${GAMES.spell.sub(track)}</span>
+      </button>
+      <button class="gcard math" data-game="math">
+        <span class="art"><span class="gcar">🏎️</span><span class="gflag">🏁</span></span>
+        <span class="gname">Math Dash</span>
+        <span class="gsub">${GAMES.math.sub(track)}</span>
+      </button>
     </div>
   `, 'gamesv');
   fixAvatarBgs();
   on('[data-act="back"]', who);
-  on('[data-act="hoops"]', () => levels(id));
+  on('.gcard[data-game]', (el) => levels(id, el.dataset.game));
 }
 
 // ---------- Level map ----------
-function levels(id) {
+function levels(id, game) {
   const p = store.getPlayer(id);
   const track = store.trackOf(p);
-  const list = levelsFor(track);
-  const h = p.hoops;
+  const G = GAMES[game];
+  const list = G.levels(track);
+  const h = store.prog(p, game, G.start(p.age));
   render(`
     <div class="topbar">
       <button class="back" data-act="back" aria-label="Back to games">${BACK}</button>
-      <h1 class="title sm">${track === 'tap' ? 'Letter Hoops' : 'Typing Hoops'}</h1>
+      <h1 class="title sm">${G.title(track)}</h1>
       <span class="me"><span class="av sm" data-bg="${avBg(p.avatar)}">${p.avatar}</span></span>
     </div>
-    <div class="lvls">
+    <div class="lvls g-${game}">
       ${list.map((l, n) => {
         const no = n + 1;
         const locked = no > h.unlocked;
@@ -184,39 +213,48 @@ function levels(id) {
       if (track === 'tap') say('Get two stars on the level before to unlock this one!');
       return;
     }
-    play(id, no);
+    play(id, game, no);
   });
   app.querySelector('.lvl.current')?.scrollIntoView({ block: 'center' });
 }
 
 // ---------- Play ----------
-function play(id, no) {
+function play(id, game, no) {
   const p = store.getPlayer(id);
   const track = store.trackOf(p);
-  const level = levelsFor(track)[no - 1];
+  const G = GAMES[game];
+  const level = G.levels(track)[no - 1];
   render('', 'playv');
   const host = app.querySelector('.screen');
-  stopGame = playHoops(host, {
+  stopGame = G.play(host, {
     player: p, level, levelNo: no, track,
-    onExit: () => { stopGame = null; levels(id); },
-    onDone: (r) => { stopGame = null; results(id, no, r); },
+    onExit: () => { stopGame = null; levels(id, game); },
+    onDone: (r) => {
+      stopGame = null;
+      if (game === 'hoops') {
+        r.best = r.wpm;
+        r.extra = [{ v: r.score, label: 'points' }];
+        if (r.accuracy != null) r.extra.push({ v: `${Math.round(r.accuracy * 100)}%`, label: 'right keys' });
+        if (r.wpm) r.extra.push({ v: r.wpm, label: 'words/min' });
+      }
+      results(id, game, no, r);
+    },
   });
 }
 
 // ---------- Results ----------
-function results(id, no, r) {
+function results(id, game, no, r) {
   const p = store.getPlayer(id);
   const track = store.trackOf(p);
-  const list = levelsFor(track);
-  const res = store.recordRound(p, no, r);
-  const canNext = no < list.length && no < p.hoops.unlocked;
-  const head = r.stars === 3 ? 'Perfect game!' : r.stars === 2 ? 'Great shooting!' : 'Nice work!';
-  const sub = r.stars === 3 ? `You're a superstar, ${esc(p.name)}!` : r.stars === 2 ? `Way to go, ${esc(p.name)}!` : `Every shot makes you better, ${esc(p.name)}. Try again for more stars!`;
+  const G = GAMES[game];
+  const list = G.levels(track);
+  const res = store.recordRound(p, game, no, list.length, r);
+  const canNext = no < list.length && no < store.prog(p, game).unlocked;
+  const head = r.stars === 3 ? 'Perfect game!' : r.stars === 2 ? G.good : 'Nice work!';
+  const sub = r.stars === 3 ? `You're a superstar, ${esc(p.name)}!` : r.stars === 2 ? `Way to go, ${esc(p.name)}!` : `Practice makes you better, ${esc(p.name)}. Try again for more stars!`;
   const stats = [
-    `<div class="stat"><b>${r.made}/${r.total}</b><span>baskets</span></div>`,
-    `<div class="stat"><b>${r.score}</b><span>points</span></div>`,
-    r.accuracy != null ? `<div class="stat"><b>${Math.round(r.accuracy * 100)}%</b><span>right keys</span></div>` : '',
-    r.wpm ? `<div class="stat"><b>${r.wpm}</b><span>words/min${res.bestWpm ? ' · best!' : ''}</span></div>` : '',
+    `<div class="stat"><b>${r.made}/${r.total}</b><span>${G.noun}</span></div>`,
+    ...(r.extra || []).map((x) => `<div class="stat"><b>${x.v}</b><span>${x.label}${res.best && x.label === G.bestLabel ? ' · best!' : ''}</span></div>`),
   ].join('');
   render(`
     <div class="card results pop-in">
@@ -239,9 +277,9 @@ function results(id, no, r) {
   });
   setTimeout(() => sfx.cheer(), 250 + r.stars * 280);
   if (track === 'tap') say(`${head} ${r.stars} stars!`);
-  on('[data-act="again"]', () => play(id, no));
-  on('[data-act="next"]', () => play(id, no + 1));
-  on('[data-act="levels"]', () => levels(id));
+  on('[data-act="again"]', () => play(id, game, no));
+  on('[data-act="next"]', () => play(id, game, no + 1));
+  on('[data-act="levels"]', () => levels(id, game));
 }
 
 // ---------- Grown-ups ----------
@@ -255,20 +293,24 @@ function parents() {
       <h2>Players</h2>
       ${ps.length ? `<div class="ptable">${ps.map((p) => {
         const track = store.trackOf(p);
-        const n = levelsFor(track).length;
-        const tricky = track === 'type' ? store.trickyKeys(p) : [];
+        const rows = Object.entries(GAMES).map(([g, G]) => {
+          const pr = p.progress?.[g];
+          if (!pr || !pr.rounds) return '';
+          const n = G.levels(track).length;
+          const st = store.totalStars(p, g);
+          const tricky = g === 'hoops' ? (track === 'type' ? store.trickyKeys(p).map((k) => `<kbd>${k}</kbd>`) : []) : store.trickyItems(p, g).map((k) => `<kbd>${esc(k)}</kbd>`);
+          return `<div class="grow"><b class="gtitle">${G.title(track)}</b>
+            <span>Level <b>${Math.min(pr.unlocked, n)}</b> of ${n}</span>
+            <span><b>${st}</b> star${st === 1 ? '' : 's'}</span>
+            <span><b>${pr.rounds}</b> game${pr.rounds === 1 ? '' : 's'}</span>
+            ${pr.best && G.bestLabel ? `<span>Best <b>${pr.best}</b> ${G.bestLabel}</span>` : ''}
+            ${tricky.length ? `<div class="tricky">${G.practice}: ${tricky.join(' ')}</div>` : ''}</div>`;
+        }).join('');
         return `<div class="prow">
           <span class="av sm" data-bg="${avBg(p.avatar)}">${p.avatar}</span>
           <div class="pinfo">
-            <b>${esc(p.name)}</b> <span class="muted">age ${ageInfo(p.age).label} · ${track === 'tap' ? 'Letter Hoops' : 'Typing Hoops'}</span>
-            <div class="facts">
-              <span>Level <b>${Math.min(p.hoops.unlocked, n)}</b> of ${n}</span>
-              <span><b>${store.totalStars(p)}</b> star${store.totalStars(p) === 1 ? '' : 's'}</span>
-              <span><b>${p.hoops.rounds}</b> game${p.hoops.rounds === 1 ? '' : 's'}</span>
-              ${p.hoops.bestWpm ? `<span>Best <b>${p.hoops.bestWpm}</b> wpm</span>` : ''}
-              <span>Last played <b>${when(p.hoops.last)}</b></span>
-            </div>
-            ${tricky.length ? `<div class="tricky">Keys to practice: ${tricky.map((k) => `<kbd>${k}</kbd>`).join(' ')}</div>` : ''}
+            <b>${esc(p.name)}</b> <span class="muted">age ${ageInfo(p.age).label} · last played ${when(store.lastPlayed(p))}</span>
+            ${rows || '<div class="facts"><span>No games yet</span></div>'}
           </div>
           <button class="btn btn-ghost sm" data-del="${p.id}">Remove</button>
         </div>`;
@@ -280,7 +322,7 @@ function parents() {
 
       <h2>Privacy</h2>
       <p class="muted">Recess has no accounts, ads or tracking. Names and progress are saved only on this tablet and never sent anywhere. Clearing the browser's data, or removing a player here, erases them.</p>
-      <p class="muted">Tip: a Bluetooth keyboard makes Typing Hoops feel like the real thing. Add Recess to the home screen from the browser menu.</p>
+      <p class="muted">Tip: a Bluetooth keyboard makes Typing Hoops and the harder Spelling Bee levels feel like the real thing. Add Recess to the home screen from the browser menu.</p>
     </div>
   `, 'parentsv');
   fixAvatarBgs();
