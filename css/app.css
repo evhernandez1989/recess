@@ -434,6 +434,12 @@ svg { display: block; }
 .facts b { color: var(--ink); font-size: 15px; }
 .tricky { margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--ink-2); }
 kbd { display: inline-block; min-width: 28px; text-align: center; background: #fff; border-radius: 8px; padding: 2px 8px; font-family: inherit; font-weight: 900; color: var(--ink); box-shadow: 0 2px 0 var(--line); }
+.voicebox { margin: 4px 0 8px 72px; }
+.vlabel { display: block; font-weight: 800; font-size: 15px; color: var(--ink-2); margin-bottom: 6px; }
+.vrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.vpick { flex: 1 1 220px; min-height: 48px; font: inherit; font-weight: 700; font-size: 16px; padding: 0 12px; border-radius: 14px; border: 2px solid #d5dbeb; background: #fff; color: var(--ink); }
+.vnote { font-size: 14px; margin-top: 4px; }
+@media (max-width: 640px) { .voicebox { margin-left: 0; } }
 .switch { display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 18px; padding: 8px 0; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .switch span { width: 58px; height: 34px; border-radius: 99px; background: #d5dbeb; position: relative; transition: background .2s; flex: none; }

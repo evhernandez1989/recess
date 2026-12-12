@@ -2,7 +2,7 @@
 import { ageInfo } from './levels.js';
 
 const KEY = 'recess.v1';
-const blank = () => ({ players: [], settings: { sound: true, voice: true } });
+const blank = () => ({ players: [], settings: { sound: true, voice: true, voiceName: '', slow: false } });
 let data = blank();
 
 // Before Spelling Bee and Math Dash, progress lived in p.hoops.
@@ -20,7 +20,7 @@ export function load() {
     const raw = JSON.parse(localStorage.getItem(KEY));
     if (raw && Array.isArray(raw.players)) data = raw;
   } catch { /* first run or storage blocked */ }
-  data.settings = { sound: true, voice: true, ...(data.settings || {}) };
+  data.settings = { sound: true, voice: true, voiceName: '', slow: false, ...(data.settings || {}) };
   data.players.forEach(migrate);
   save();
   return data;

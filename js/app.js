@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import { AGES, ageInfo, levelsFor } from './levels.js';
-import { sfx, say, setSound, setVoice, unlockAudio, canSpeak } from './sound.js';
+import { sfx, say, setSound, setVoice, setVoiceChoice, voices, currentVoice, unlockAudio, canSpeak } from './sound.js';
 import { playHoops } from './hoops.js';
 import { playSpell } from './spell.js';
 import { SPELL_TAP, SPELL_TYPE, SPELL_START } from './spelling-data.js';
@@ -318,7 +318,16 @@ function parents() {
 
       <h2>Settings</h2>
       <label class="switch"><input type="checkbox" data-set="sound" ${s.sound ? 'checked' : ''}><span></span>Sound effects</label>
-      ${canSpeak() ? `<label class="switch"><input type="checkbox" data-set="voice" ${s.voice ? 'checked' : ''}><span></span>Read-aloud voice (for little ones)</label>` : ''}
+      ${canSpeak() ? `<label class="switch"><input type="checkbox" data-set="voice" ${s.voice ? 'checked' : ''}><span></span>Read-aloud voice (for little ones)</label>
+      <div class="voicebox">
+        <label class="vlabel" for="vpick">Voice</label>
+        <div class="vrow">
+          <select id="vpick" class="vpick"></select>
+          <button class="btn btn-ghost sm" data-act="tryvoice">▶ Try it</button>
+        </div>
+        <label class="switch"><input type="checkbox" data-set="slow" ${s.slow ? 'checked' : ''}><span></span>Speak slower</label>
+        <p class="muted vnote">Voices come from the tablet itself, so the list differs on each device. Recess picks the most natural one; choose another here if you like it better.</p>
+      </div>` : ''}
 
       <h2>Privacy</h2>
       <p class="muted">Recess has no accounts, ads or tracking. Names and progress are saved only on this tablet and never sent anywhere. Clearing the browser's data, or removing a player here, erases them.</p>
@@ -329,9 +338,23 @@ function parents() {
   on('[data-act="back"]', who);
   on('[data-set]', (el) => {
     store.setSetting(el.dataset.set, el.checked);
-    setSound(store.settings().sound);
-    setVoice(store.settings().voice);
+    applySettings();
+    if (el.dataset.set === 'slow') say(TRY_LINE, true);
   });
+  const vp = document.getElementById('vpick');
+  if (vp) {
+    const fill = () => {
+      const list = voices();
+      const cur = store.settings().voiceName;
+      vp.innerHTML = `<option value="">Automatic${list[0] ? ` (${esc(voiceLabel(list[0]))})` : ''}</option>` +
+        list.map((v) => `<option value="${esc(v.name)}"${v.name === cur ? ' selected' : ''}>${esc(voiceLabel(v))}</option>`).join('');
+      vp.disabled = !list.length;
+    };
+    fill();
+    speechSynthesis.addEventListener?.('voiceschanged', fill);
+    vp.addEventListener('change', () => { store.setSetting('voiceName', vp.value); applySettings(); say(TRY_LINE, true); });
+    on('[data-act="tryvoice"]', () => say(TRY_LINE, true));
+  }
   on('[data-del]', (el) => {
     const p = store.getPlayer(el.dataset.del);
     if (p && confirm(`Remove ${p.name} and all their stars? This can't be undone.`)) {
@@ -341,10 +364,26 @@ function parents() {
   });
 }
 
+function applySettings() {
+  const st = store.settings();
+  setSound(st.sound);
+  setVoice(st.voice);
+  setVoiceChoice(st.voiceName, st.slow);
+}
+
+const TRY_LINE = 'Hi! Let\'s spell rainbow. R, A, I, N, B, O, W. Great job!';
+
+// "Microsoft Aria Online (Natural) - English (United States)" → "Aria · US"
+function voiceLabel(v) {
+  const name = v.name.replace(/^(Microsoft|Google|Apple|Amazon)\s+/i, '').replace(/\s*-\s*English.*$/i, '')
+    .replace(/\s*\((Natural|Enhanced|Premium)\)/i, '').replace(/\s+Online/i, '').replace(/\s*\(English.*\)$/i, '').trim();
+  const region = (v.lang.split(/[-_]/)[1] || '').toUpperCase();
+  return `${name}${region ? ` · ${region}` : ''}${/natural|neural|premium|enhanced/i.test(v.name) ? ' ★' : ''}`;
+}
+
 // ---------- start ----------
 store.load();
-setSound(store.settings().sound);
-setVoice(store.settings().voice);
+applySettings();
 who();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

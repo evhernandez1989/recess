@@ -63,14 +63,65 @@ export const sfx = {
   cheer: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.28, { type: 'triangle', vol: 0.12, when: i * 0.09 })),
 };
 
-export function say(text) {
-  if (!voiceOn || !('speechSynthesis' in window)) return;
+// ---------- read-aloud ----------
+export const canSpeak = () => 'speechSynthesis' in window;
+
+// Every tablet ships different voices. Rank them so each device uses its most
+// natural English voice, skip the novelty ones, and let grown-ups pick.
+let voiceName = '';        // '' = automatic
+let rate = 0.9;
+let chosen = null;
+
+const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|wobble|fred|good news|jester|junior|organ|superstar|ralph|trinoids|whisper|zarvox|deranged|hysterical|pipe organ|eddy|flo|reed|rocko|sandy|shelley|grandma|grandpa/i;
+const NATURAL = /natural|neural|premium|enhanced|wavenet|journey|studio/i;
+// Known warm, clear voices across Android/Fire, Chrome, iOS/macOS and Windows.
+const GOOD = /google us english|samantha|ava|allison|susan|zoe|nicky|joanna|salli|kendra|ivy|kimberly|aria|jenny|ana\b|emma|michelle|serena|karen|moira|tessa/i;
+
+function score(v) {
+  if (!/^en/i.test(v.lang) || NOVELTY.test(v.name)) return -1;
+  let s = 0;
+  if (/en[-_]US/i.test(v.lang)) s += 40; else if (/en[-_](GB|AU|CA|IE|NZ)/i.test(v.lang)) s += 15;
+  if (NATURAL.test(v.name)) s += 50;
+  if (GOOD.test(v.name)) s += 25;
+  if (/compact|eloquence|espeak|pico/i.test(v.name)) s -= 30;
+  if (v.localService) s += 5;           // works offline
+  if (v.default) s += 3;
+  return s;
+}
+
+export function voices() {
+  if (!canSpeak()) return [];
+  return speechSynthesis.getVoices().filter((v) => score(v) >= 0)
+    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+}
+
+function pickVoice() {
+  const list = voices();
+  chosen = (voiceName && list.find((v) => v.name === voiceName)) || list[0] || null;
+}
+
+export function setVoiceChoice(name, slow) {
+  voiceName = name || '';
+  rate = slow ? 0.75 : 0.9;
+  pickVoice();
+}
+export const currentVoice = () => chosen && chosen.name;
+
+if (typeof speechSynthesis !== 'undefined') {
+  // Voices arrive late on Chrome/Android; re-pick when they do.
+  speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+  pickVoice();
+}
+
+export function say(text, force = false) {
+  if ((!voiceOn && !force) || !canSpeak()) return;
+  if (!chosen) pickVoice();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US';
-  u.rate = 0.9;
-  u.pitch = 1.15;
+  if (chosen) { u.voice = chosen; u.lang = chosen.lang; } else u.lang = 'en-US';
+  u.rate = rate;
+  // Natural voices sound odd when pitched up; give only the plain ones a lift.
+  u.pitch = chosen && (NATURAL.test(chosen.name) || GOOD.test(chosen.name)) ? 1.0 : 1.1;
   speechSynthesis.speak(u);
 }
 
-export const canSpeak = () => 'speechSynthesis' in window;
