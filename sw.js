@@ -1,5 +1,5 @@
 // Offline support: serve from cache, refresh the cache in the background.
-const CACHE = 'recess-v7';
+const CACHE = 'recess-v8';
 const FILES = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/hoops.js', 'js/levels.js', 'js/sound.js', 'js/store.js',
@@ -21,6 +21,20 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  // Pages come from the network first when online, so a new version's
+  // security headers (camera permission, image rules) apply right away.
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      caches.open(CACHE).then(async (c) => {
+        try {
+          const r = await Promise.race([fetch(e.request), new Promise((_, no) => setTimeout(no, 4000))]);
+          if (r.ok) c.put('index.html', r.clone());
+          return r;
+        } catch { return (await c.match(e.request, { ignoreSearch: true })) || c.match('index.html'); }
+      }),
+    );
+    return;
+  }
   e.respondWith(
     caches.open(CACHE).then(async (c) => {
       const hit = await c.match(e.request, { ignoreSearch: true });

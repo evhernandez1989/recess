@@ -321,11 +321,14 @@ export function showAlbum(root, { player, onExit }) {
   </section>`;
   const grid = root.querySelector('.agrid'), big = root.querySelector('.bigview');
   let photos = [], open = null;
-  const done = () => { urls.forEach((u) => URL.revokeObjectURL(u)); onExit(); };
+  const done = () => onExit();
   async function load() {
     try { photos = await photosOf(player.id); } catch { photos = []; }
-    urls.forEach((u) => URL.revokeObjectURL(u)); urls.length = 0;
-    grid.innerHTML = photos.length ? photos.map((p, k) => { const u = URL.createObjectURL(p.blob); urls.push(u); return `<button class="thumb" data-k="${k}"><img src="${u}" alt="${p.mission}"></button>`; }).join('')
+    urls.length = 0;
+    // Data URLs rather than blob: URLs, so the album works under any cached page rules.
+    const toUrl = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(''); r.readAsDataURL(b); });
+    for (const p of photos) urls.push(await toUrl(p.blob));
+    grid.innerHTML = photos.length ? photos.map((p, k) => `<button class="thumb" data-k="${k}"><img src="${urls[k]}" alt="${p.mission}"></button>`).join('')
       : '<p class="empty">No photos yet. Take a lesson to start your album!</p>';
   }
   root.addEventListener('pointerdown', async (e) => {
