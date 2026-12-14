@@ -9,6 +9,7 @@ import { playCircuit, CIRCUIT_LEVELS } from './circuit.js';
 import { playNumber, NUMBER_LEVELS, NUMBER_START } from './number.js';
 import { playGears, GEAR_LEVELS, GEAR_START } from './gears.js';
 import { playSpanish, SPANISH_TAP, SPANISH_TYPE, SPANISH_START } from './spanish.js';
+import { playPhoto, showAlbum, deletePlayerPhotos, PHOTO_TAP, PHOTO_TYPE, PHOTO_START } from './photo.js';
 
 const GAMES = {
   hoops: {
@@ -48,6 +49,11 @@ const GAMES = {
     title: () => '¡Hola! Spanish', sub: () => 'Palabras y frases',
     levels: (t) => (t === 'tap' ? SPANISH_TAP : SPANISH_TYPE), start: (age) => SPANISH_START[age] || 1, play: playSpanish,
     noun: 'right first try', good: '¡Muy bien!', practice: 'Words to practice',
+  },
+  photo: {
+    title: () => 'Photo Class', sub: () => 'Learn to shoot like a pro',
+    levels: (t) => (t === 'tap' ? PHOTO_TAP : PHOTO_TYPE), start: (age) => PHOTO_START[age] || 1, play: playPhoto, album: showAlbum,
+    noun: 'photos taken', good: 'Great shooting!', practice: 'Lessons',
   },
 };
 // STEM games start at age 6; the tap track (3–5) doesn't see them.
@@ -212,6 +218,11 @@ function games(id) {
         <span class="gname">Gear Works</span>
         <span class="gsub">${GAMES.gears.sub()}</span>
       </button>` : ''}
+      <button class="gcard photo" data-game="photo">
+        <span class="art"><span class="gcam">📷</span><span class="gspark">✨</span></span>
+        <span class="gname">Photo Class</span>
+        <span class="gsub">${GAMES.photo.sub()}</span>
+      </button>
       <button class="gcard spanish" data-game="spanish">
         <span class="art"><span class="gtalk">💬</span><span class="ghola">¡Hola!</span></span>
         <span class="gname">¡Hola! Spanish</span>
@@ -249,9 +260,11 @@ function levels(id, game) {
         </button>`;
       }).join('')}
     </div>
+    ${G.album ? '<div class="albumrow"><button class="btn btn-blue" data-act="album">📷 My photos</button></div>' : ''}
   `, 'levelsv');
   fixAvatarBgs();
   on('[data-act="back"]', () => games(id));
+  on('[data-act="album"]', () => { render('', 'playv'); G.album(app.querySelector('.screen'), { player: p, onExit: () => levels(id, game) }); });
   on('.lvl', (el) => {
     const no = Number(el.dataset.no);
     if (no > h.unlocked) {
@@ -376,7 +389,7 @@ function parents() {
       </div>` : ''}
 
       <h2>Privacy</h2>
-      <p class="muted">Recess has no accounts, ads or tracking. Names and progress are saved only on this tablet and never sent anywhere. Clearing the browser's data, or removing a player here, erases them.</p>
+      <p class="muted">Recess has no accounts, ads or tracking. Names, progress and Photo Class pictures are saved only in this browser on this tablet and never sent anywhere. Clearing the browser's data, or removing a player here, erases them.</p>
       <p class="muted">Tip: a Bluetooth keyboard makes Typing Hoops and the harder Spelling Bee levels feel like the real thing. Add Recess to the home screen from the browser menu.</p>
     </div>
   `, 'parentsv');
@@ -405,6 +418,7 @@ function parents() {
     const p = store.getPlayer(el.dataset.del);
     if (p && confirm(`Remove ${p.name} and all their stars? This can't be undone.`)) {
       store.removePlayer(p.id);
+      deletePlayerPhotos(p.id);
       parents();
     }
   });
