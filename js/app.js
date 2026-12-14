@@ -5,6 +5,10 @@ import { playHoops } from './hoops.js';
 import { playSpell } from './spell.js';
 import { SPELL_TAP, SPELL_TYPE, SPELL_START } from './spelling-data.js';
 import { playMath, MATH_TAP, MATH_TYPE, MATH_START } from './math.js';
+import { playCircuit, CIRCUIT_LEVELS } from './circuit.js';
+import { playNumber, NUMBER_LEVELS, NUMBER_START } from './number.js';
+import { playGears, GEAR_LEVELS, GEAR_START } from './gears.js';
+import { playSpanish, SPANISH_TAP, SPANISH_TYPE, SPANISH_START } from './spanish.js';
 
 const GAMES = {
   hoops: {
@@ -25,7 +29,29 @@ const GAMES = {
     levels: (t) => (t === 'tap' ? MATH_TAP : MATH_TYPE), start: (age) => MATH_START[age] || 1, play: playMath,
     noun: 'right first try', good: 'Speedy math!', bestLabel: 'points', practice: 'Facts to practice',
   },
+  circuit: {
+    title: () => 'Circuit Lab', sub: () => 'Wire it up, light it up', minAge: 6,
+    levels: () => CIRCUIT_LEVELS, start: () => 1, play: playCircuit,
+    noun: 'right first try', good: 'Nice wiring!', practice: 'Circuits to practice',
+  },
+  number: {
+    title: () => 'Number Lab', sub: () => 'Primes, factors and codes', minAge: 6,
+    levels: () => NUMBER_LEVELS, start: (age) => NUMBER_START[age] || 1, play: playNumber,
+    noun: 'right first try', good: 'Math whiz!', practice: 'Ideas to practice',
+  },
+  gears: {
+    title: () => 'Gear Works', sub: () => 'Speed, strength and spin', minAge: 6,
+    levels: () => GEAR_LEVELS, start: (age) => GEAR_START[age] || 1, play: playGears,
+    noun: 'right first try', good: 'Smooth engineering!', practice: 'Gear setups to practice',
+  },
+  spanish: {
+    title: () => '¡Hola! Spanish', sub: () => 'Palabras y frases',
+    levels: (t) => (t === 'tap' ? SPANISH_TAP : SPANISH_TYPE), start: (age) => SPANISH_START[age] || 1, play: playSpanish,
+    noun: 'right first try', good: '¡Muy bien!', practice: 'Words to practice',
+  },
 };
+// STEM games start at age 6; the tap track (3–5) doesn't see them.
+const shows = (G, track) => !G.minAge || track !== 'tap';
 
 const app = document.getElementById('app');
 const AVATARS = [
@@ -170,6 +196,26 @@ function games(id) {
         <span class="art"><span class="gcar">🏎️</span><span class="gflag">🏁</span></span>
         <span class="gname">Math Dash</span>
         <span class="gsub">${GAMES.math.sub(track)}</span>
+      </button>
+      ${shows(GAMES.circuit, track) ? `<button class="gcard circuit" data-game="circuit">
+        <span class="art"><span class="gbulb">💡</span><span class="gbolt">⚡</span></span>
+        <span class="gname">Circuit Lab</span>
+        <span class="gsub">${GAMES.circuit.sub()}</span>
+      </button>` : ''}
+      ${shows(GAMES.number, track) ? `<button class="gcard number" data-game="number">
+        <span class="art"><span class="gnum">7</span><span class="gnum2">13</span><span class="gnum3">2</span></span>
+        <span class="gname">Number Lab</span>
+        <span class="gsub">${GAMES.number.sub()}</span>
+      </button>` : ''}
+      ${shows(GAMES.gears, track) ? `<button class="gcard gears" data-game="gears">
+        <span class="art"><span class="ggear">⚙️</span><span class="ggear2">⚙️</span></span>
+        <span class="gname">Gear Works</span>
+        <span class="gsub">${GAMES.gears.sub()}</span>
+      </button>` : ''}
+      <button class="gcard spanish" data-game="spanish">
+        <span class="art"><span class="gtalk">💬</span><span class="ghola">¡Hola!</span></span>
+        <span class="gname">¡Hola! Spanish</span>
+        <span class="gsub">${GAMES.spanish.sub()}</span>
       </button>
     </div>
   `, 'gamesv');

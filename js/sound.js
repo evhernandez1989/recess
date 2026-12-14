@@ -162,3 +162,31 @@ export function say(text, force = false) {
   // Chrome sometimes swallows a speak() that comes right after cancel().
   if (busy) setTimeout(go, 80); else go();
 }
+
+// ---------- other languages ----------
+// Speak in a given language with the device's own voice for it. Returns false
+// when the device has none, so the game can show the word instead: an English
+// voice reading Spanish would teach the wrong sounds.
+const langVoice = {};
+export function hasLang(lang) {
+  if (!canSpeak()) return false;
+  const all = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang));
+  const vs = all.filter((v) => !NOVELTY.test(v.name)).length ? all.filter((v) => !NOVELTY.test(v.name)) : all;
+  if (!vs.length) return false;
+  const pref = (v) => (NATURAL.test(v.name) ? 4 : 0) + (/paulina|m[oó]nica|jorge|juan|diego|google|helena|laura|sabina|dalia|elvira|marisol|angelica/i.test(v.name) ? 3 : 0)
+    + (/compact|eloquence|espeak/i.test(v.name) ? -3 : 0) + (v.localService ? 1 : 0) + (/-(US|MX)$/i.test(v.lang.replace('_', '-')) ? 1 : 0);
+  langVoice[lang] = vs.sort((a, b) => pref(b) - pref(a))[0];
+  return true;
+}
+export function sayIn(text, lang) {
+  if (!voiceOn || !hasLang(lang)) return false;
+  clearTimeout(watchdog);
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = langVoice[lang];
+  u.voice = v; u.lang = v.lang.replace('_', '-');
+  u.rate = rate * 0.92;
+  live = u;
+  setTimeout(() => { if (live === u) { speechSynthesis.resume(); speechSynthesis.speak(u); } }, 60);
+  return true;
+}
