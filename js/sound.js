@@ -95,9 +95,14 @@ export function voices() {
     .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
 }
 
+// Voices that failed to speak on this device are skipped until the next visit.
+const broken = new Set();
+
 function pickVoice() {
-  const list = voices();
-  chosen = (voiceName && list.find((v) => v.name === voiceName)) || list[0] || null;
+  const list = voices().filter((v) => !broken.has(v.name));
+  const picked = voiceName && list.find((v) => v.name === voiceName);
+  // After any failure, trust the tablet's default voice rather than trying more.
+  chosen = picked || (broken.size ? null : list[0]) || null;
 }
 
 export function setVoiceChoice(name, slow) {
@@ -113,15 +118,47 @@ if (typeof speechSynthesis !== 'undefined') {
   pickVoice();
 }
 
+let live = null;      // keep a reference: Chrome drops utterances that get garbage-collected
+let watchdog = 0;
+
+function utter(text, voice) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = voice ? voice.lang.replace('_', '-') : 'en-US';
+  if (voice) u.voice = voice;
+  u.rate = rate;
+  // Natural voices sound odd when pitched up; give only the plain ones a lift.
+  u.pitch = voice && (NATURAL.test(voice.name) || GOOD.test(voice.name)) ? 1.0 : 1.1;
+  return u;
+}
+
+// If a chosen voice never starts (online-only, not installed, engine hiccup),
+// forget it for this visit and say it again in the tablet's default voice.
+function fallback(text, u) {
+  if (!u.voice || live !== u) return;
+  broken.add(u.voice.name);
+  pickVoice();
+  speechSynthesis.cancel();
+  live = utter(text, null);
+  speechSynthesis.speak(live);
+}
+
 export function say(text, force = false) {
   if ((!voiceOn && !force) || !canSpeak()) return;
   if (!chosen) pickVoice();
+  clearTimeout(watchdog);
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  if (chosen) { u.voice = chosen; u.lang = chosen.lang; } else u.lang = 'en-US';
-  u.rate = rate;
-  // Natural voices sound odd when pitched up; give only the plain ones a lift.
-  u.pitch = chosen && (NATURAL.test(chosen.name) || GOOD.test(chosen.name)) ? 1.0 : 1.1;
-  speechSynthesis.speak(u);
+  const u = utter(text, chosen);
+  live = u;
+  let started = false;
+  u.onstart = () => { started = true; };
+  u.onerror = (e) => { if (!started && e.error !== 'interrupted' && e.error !== 'canceled') fallback(text, u); };
+  const go = () => {
+    if (live !== u) return;
+    speechSynthesis.resume();   // Chrome can get stuck paused
+    speechSynthesis.speak(u);
+    watchdog = setTimeout(() => { if (!started && live === u && !speechSynthesis.speaking) fallback(text, u); }, 1800);
+  };
+  // Chrome sometimes swallows a speak() that comes right after cancel().
+  if (busy) setTimeout(go, 80); else go();
 }
-
