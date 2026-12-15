@@ -19,6 +19,7 @@ export const PIC = {
   // Unicorn Castle
   bell: '🔔', butterfly: '🦋', castle: '🏰', crown: '👑', dress: '👗', fairy: '🧚', gift: '🎁', heart: '❤️', horse: '🐴',
   rainbow: '🌈', unicorn: '🦄', princess: '👸', clown: '🤡', cart: '🛒', lollipop: '🍭', cupcake: '🧁',
+  cheese: '🧀', thumb: '👍', sheep: '🐑', peach: '🍑', bird: '🐦',
 };
 const pic = (w) => `<span class="pics">${PIC[w]}</span>`;
 const others = (pool, not, n) => shuffle(pool.filter((w) => !not.includes(w))).slice(0, n);
