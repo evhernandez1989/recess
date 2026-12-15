@@ -5,7 +5,7 @@
 import { pick, shuffle } from './kit.js';
 
 // ---------- word bank (Emoji 11 or older, so Fire tablets show them) ----------
-const PIC = {
+export const PIC = {
   apple: '🍎', bear: '🐻', bus: '🚌', cat: '🐱', car: '🚗', dog: '🐶', duck: '🦆', egg: '🥚', fish: '🐟', fox: '🦊',
   goat: '🐐', grapes: '🍇', hat: '🎩', house: '🏠', jeans: '👖', key: '🔑', lion: '🦁', lemon: '🍋', moon: '🌙', mouse: '🐭',
   nose: '👃', octopus: '🐙', pig: '🐷', pizza: '🍕', queen: '👸', rabbit: '🐰', ring: '💍', sun: '☀️', snake: '🐍', tree: '🌳',
@@ -16,6 +16,9 @@ const PIC = {
   ship: '🚢', crab: '🦀', drum: '🥁', sled: '🛷', snail: '🐌', chick: '🐤', shell: '🐚', flag: '🚩', truck: '🚚', swan: '🦢',
   cake: '🎂', bike: '🚲', rose: '🌹', bone: '🦴', game: '🎮', plane: '✈️', home: '🏡', smile: '😀', globe: '🌍', grape: '🍇',
   dice: '🎲', cone: '🍦',
+  // Unicorn Castle
+  bell: '🔔', butterfly: '🦋', castle: '🏰', crown: '👑', dress: '👗', fairy: '🧚', gift: '🎁', heart: '❤️', horse: '🐴',
+  rainbow: '🌈', unicorn: '🦄', princess: '👸', clown: '🤡', cart: '🛒', lollipop: '🍭', cupcake: '🧁',
 };
 const pic = (w) => `<span class="pics">${PIC[w]}</span>`;
 const others = (pool, not, n) => shuffle(pool.filter((w) => !not.includes(w))).slice(0, n);
@@ -25,16 +28,17 @@ const others = (pool, not, n) => shuffle(pool.filter((w) => !not.includes(w))).s
 const FIRST_A = ['sun', 'snake', 'apple', 'tree', 'turtle', 'pig', 'pizza', 'nose', 'moon', 'mouse', 'dog', 'duck', 'cat', 'car'];
 const FIRST_B = ['bear', 'bus', 'egg', 'fish', 'fox', 'goat', 'hat', 'house', 'jeans', 'key', 'lion', 'lemon', 'octopus', 'queen', 'rabbit', 'ring', 'umbrella', 'van', 'watch', 'whale', 'zebra'];
 const SOUNDALIKE = { c: 'k', k: 'c' };
-function firstLetter(pool) {
+export function firstLetter(pool) {
   const w = pick(pool), L = w[0];
   const letters = shuffle([...new Set(pool.map((x) => x[0]))].filter((x) => x !== L && x !== SOUNDALIKE[L])).slice(0, 2);
   return { say: `${w}. What letter does ${w} start with?`, show: pic(w),
     opts: shuffle([L, ...letters]).map((x) => ({ v: x, html: `<b class="qletter">${x}</b>`, label: `letter ${x}` })), answer: L,
     why: `Say it slowly: ${w}. Listen to the very first sound.`, win: `${w} starts with ${L}!`, label: w };
 }
-function startsWith(pool) {
-  const w = pick(pool), L = w[0];
-  const wrong = others(pool, [w], 20).filter((x) => x[0] !== L && x[0] !== SOUNDALIKE[L]).slice(0, 2);
+export function startsWith(pool) {
+  // 👸 reads as "princess" to a child, so it can't stand for q here.
+  const w = pick(pool.filter((x) => x !== 'queen')), L = w[0];
+  const wrong = others(pool, [w, 'queen'], 20).filter((x) => x[0] !== L && x[0] !== SOUNDALIKE[L]).slice(0, 2);
   return { say: `Which picture starts with the letter ${L}?`, show: `<b class="qletter big">${L}</b>`,
     opts: shuffle([w, ...wrong]).map((x) => ({ v: x, html: pic(x), label: x })), answer: w,
     why: 'Say each picture\'s name. Which one starts with that sound?', win: `${w} starts with ${L}!`, label: `${L}: ${w}` };
@@ -43,8 +47,8 @@ function startsWith(pool) {
 // Rhymes: same ending sound.
 const RHYMES = [['cat', 'hat'], ['bee', 'tree'], ['cake', 'snake'], ['goat', 'boat'], ['star', 'car'], ['mouse', 'house'],
   ['moon', 'spoon'], ['bear', 'pear'], ['king', 'ring'], ['sock', 'clock'], ['dog', 'frog'], ['fox', 'box'], ['hen', 'ten'], ['bug', 'cup']];
-function rhyme() {
-  const pairs = RHYMES.filter((p) => p[0] !== 'bug');
+export function rhyme(all = RHYMES) {
+  const pairs = all.filter((p) => p[0] !== 'bug');
   const [a, b] = shuffle([...pick(pairs)]);
   const wrong = shuffle(pairs.flat().filter((w) => w !== a && w !== b && !pairs.some((p) => p.includes(w) && p.includes(a)))).slice(0, 2);
   return { say: `Which one rhymes with ${a}?`, show: pic(a),
@@ -54,7 +58,7 @@ function rhyme() {
 
 // Reading a word and finding its picture.
 const CVC = ['cat', 'dog', 'pig', 'hat', 'sun', 'bus', 'bed', 'box', 'fox', 'bat', 'hen', 'map', 'van', 'bug', 'cup', 'man', 'web', 'pen', 'rat', 'nut', 'ten'];
-function readWord(pool, distractPool = pool) {
+export function readWord(pool, distractPool = pool) {
   const w = pick(pool);
   const wrong = others(distractPool, [w], 2);
   return { say: 'Read the word. Which picture is it?', show: `<b class="qword">${w}</b>`,
@@ -63,7 +67,7 @@ function readWord(pool, distractPool = pool) {
 }
 // Word families: same ending, so the first letter decides.
 const FAMILIES = [['cat', 'hat', 'bat', 'rat'], ['van', 'man', 'pan'], ['hen', 'pen', 'ten']];
-function family() {
+export function family() {
   const fam = pick(FAMILIES);
   const w = pick(fam);
   return { say: 'These words all end the same. Read the first letter carefully!', text: 'Read the word. Which picture is it?', show: `<b class="qword">${w}</b>`,
@@ -71,7 +75,7 @@ function family() {
     why: `Look at the first letter: ${w[0]}.`, win: `${w}!`, label: w };
 }
 // Missing vowel.
-function missing() {
+export function missing() {
   const w = pick(CVC.filter((x) => x.length === 3));
   const v = w[1];
   const wrong = shuffle('aeiou'.split('').filter((x) => x !== v)).slice(0, 2);
@@ -81,7 +85,7 @@ function missing() {
 }
 // Sight words: common words to know by heart.
 const SIGHT = ['the', 'and', 'a', 'I', 'is', 'you', 'it', 'in', 'to', 'we', 'see', 'can', 'my', 'go', 'me', 'up', 'look', 'said', 'play', 'here', 'big', 'little', 'come', 'for', 'not', 'yes', 'no', 'she', 'he', 'was'];
-function sight() {
+export function sight() {
   const w = pick(SIGHT);
   const near = SIGHT.filter((x) => x !== w && (x[0] === w[0] || x.length === w.length));
   const wrong = shuffle(near.length >= 3 ? near : SIGHT.filter((x) => x !== w)).slice(0, 3);
@@ -92,9 +96,9 @@ function sight() {
 const BLENDS = ['ship', 'fish', 'frog', 'crab', 'drum', 'sled', 'star', 'snail', 'chick', 'shell', 'flag', 'tree', 'truck', 'clock', 'swan', 'snake'];
 const SILENT_E = ['cake', 'bike', 'rose', 'bone', 'nose', 'game', 'plane', 'home', 'smile', 'whale', 'globe', 'snake', 'grape', 'dice', 'cone'];
 // Short sentences.
-const NOUNS = ['cat', 'dog', 'pig', 'fish', 'bus', 'sun', 'hat', 'cake', 'frog', 'bike', 'duck', 'boat', 'star'];
-const FRAMES = ['I see a {}.', 'Look at the {}!', 'Here is my {}.', 'Can you see the {}?', 'The {} is big.', 'I like the {}.'];
-function sentence(i) {
+const BASE_NOUNS = ['cat', 'dog', 'pig', 'fish', 'bus', 'sun', 'hat', 'cake', 'frog', 'bike', 'duck', 'boat', 'star'];
+const BASE_FRAMES = ['I see a {}.', 'Look at the {}!', 'Here is my {}.', 'Can you see the {}?', 'The {} is big.', 'I like the {}.'];
+export function sentence(i, NOUNS = BASE_NOUNS, FRAMES = BASE_FRAMES) {
   if (i % 2) {
     const [a, b] = shuffle([...NOUNS]).slice(0, 2);
     const c = others(NOUNS, [a, b], 1)[0];

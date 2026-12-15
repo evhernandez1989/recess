@@ -11,6 +11,7 @@ import { playGears, GEAR_TAP, GEAR_LEVELS, GEAR_START } from './gears.js';
 import { playSpanish, SPANISH_TAP, SPANISH_TYPE, SPANISH_START } from './spanish.js';
 import { playQuiz } from './quiz.js';
 import { READ_LEVELS, READ_START } from './read.js';
+import { CASTLE_LEVELS, CASTLE_START, castleReward, ownsLevel, dressUp, giftHtml } from './castle.js';
 import { playPhoto, showAlbum, deletePlayerPhotos, PHOTO_TAP, PHOTO_TYPE, PHOTO_START } from './photo.js';
 
 const GAMES = {
@@ -58,6 +59,13 @@ const GAMES = {
     levels: () => READ_LEVELS, start: (age) => READ_START[age] || 1,
     play: (root, o) => playQuiz(root, o, { cls: 'readquiz', praise: ['Yes!', 'Great reading!', 'You got it!', 'Super!'] }),
     noun: 'right first try', good: 'Great reading!', practice: 'Words to practice',
+  },
+  castle: {
+    title: () => 'Unicorn Castle', sub: () => 'Read to dress up the princess', ages: ['3-5', '6-8'],
+    levels: () => CASTLE_LEVELS, start: (age) => CASTLE_START[age] || 1,
+    play: (root, o) => playQuiz(root, o, { cls: 'castlequiz', praise: ['Sparkly!', 'Magical!', 'You got it!', 'Royal reading!'] }),
+    reward: castleReward, room: dressUp,
+    noun: 'right first try', good: 'Magical reading!', practice: 'Words to practice',
   },
   photo: {
     title: () => 'Photo Class', sub: () => 'Learn to shoot like a pro',
@@ -202,6 +210,11 @@ function games(id) {
         <span class="gname">Read with Me</span>
         <span class="gsub">${GAMES.read.sub()}</span>
       </button>` : ''}
+      ${shows(GAMES.castle, p) ? `<button class="gcard castle" data-game="castle">
+        <span class="art"><span class="guni">🦄</span><span class="gcrown">👑</span></span>
+        <span class="gname">Unicorn Castle</span>
+        <span class="gsub">${GAMES.castle.sub()}</span>
+      </button>` : ''}
       <button class="gcard hoops" data-game="hoops">
         <span class="art"><span class="mini-hoop"></span><img src="img/ball.svg" alt=""></span>
         <span class="gname">${GAMES.hoops.title(track)}</span>
@@ -275,9 +288,11 @@ function levels(id, game) {
       }).join('')}
     </div>
     ${G.album ? '<div class="albumrow"><button class="btn btn-blue" data-act="album">📷 My photos</button></div>' : ''}
+    ${G.room ? '<div class="albumrow"><button class="btn btn-pink" data-act="room">👗 Dress-up</button></div>' : ''}
   `, 'levelsv');
   fixAvatarBgs();
   on('[data-act="back"]', () => games(id));
+  on('[data-act="room"]', () => room(id, game));
   on('[data-act="album"]', () => { render('', 'playv'); G.album(app.querySelector('.screen'), { player: p, onExit: () => levels(id, game) }); });
   on('.lvl', (el) => {
     const no = Number(el.dataset.no);
@@ -315,13 +330,25 @@ function play(id, game, no) {
   });
 }
 
+// ---------- Dress-up (Unicorn Castle) ----------
+function room(id, game) {
+  const p = store.getPlayer(id);
+  render('', 'playv');
+  stopGame = GAMES[game].room(app.querySelector('.screen'), {
+    player: p, track: store.trackOf(p),
+    onExit: () => { stopGame = null; levels(id, game); },
+  });
+}
+
 // ---------- Results ----------
 function results(id, game, no, r) {
   const p = store.getPlayer(id);
   const track = store.trackOf(p);
   const G = GAMES[game];
   const list = G.levels(track);
+  const had = G.reward && ownsLevel(store.prog(p, game), no);
   const res = store.recordRound(p, game, no, list.length, r);
+  const gift = G.reward && !had && ownsLevel(store.prog(p, game), no) ? G.reward(no) : null;
   const canNext = no < list.length && no < store.prog(p, game).unlocked;
   const head = r.stars === 3 ? 'Perfect game!' : r.stars === 2 ? G.good : 'Nice work!';
   const sub = r.stars === 3 ? `You're a superstar, ${esc(p.name)}!` : r.stars === 2 ? `Way to go, ${esc(p.name)}!` : `Practice makes you better, ${esc(p.name)}. Try again for more stars!`;
@@ -335,6 +362,7 @@ function results(id, game, no, r) {
       <h1>${head}</h1>
       <p class="sub">${sub}</p>
       <div class="stats">${stats}</div>
+      ${gift ? `<div class="gift pop-in">${giftHtml(gift)}<p>New for Dress-up: <b>${gift.name}</b>!</p><button class="btn btn-pink" data-act="room">Try it on</button></div>` : ''}
       ${res.unlocked ? `<p class="unlock">🔓 Level ${no + 1} unlocked: <b>${list[no].name}</b></p>` : ''}
       <div class="row">
         <button class="btn btn-blue" data-act="again">Play again</button>
@@ -343,13 +371,15 @@ function results(id, game, no, r) {
       <button class="link" data-act="levels">All levels</button>
     </div>
   `, 'resultsv');
+  app.querySelectorAll('.sw[data-c]').forEach((el) => el.style.setProperty('--c', el.dataset.c));
   const starEls = app.querySelectorAll('.stars.big i');
   starEls.forEach((el, n) => {
     el.style.setProperty('--d', `${0.25 + n * 0.28}s`);
     if (n < r.stars) setTimeout(() => sfx.star(n), 250 + n * 280);
   });
   setTimeout(() => sfx.cheer(), 250 + r.stars * 280);
-  if (track === 'tap') say(`${head} ${r.stars} stars!`);
+  if (track === 'tap' || gift) say(`${head} ${r.stars} stars!${gift ? ` You won a ${gift.name}!` : ''}`);
+  on('[data-act="room"]', () => room(id, game));
   on('[data-act="again"]', () => play(id, game, no));
   on('[data-act="next"]', () => play(id, game, no + 1));
   on('[data-act="levels"]', () => levels(id, game));

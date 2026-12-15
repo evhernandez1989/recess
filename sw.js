@@ -1,9 +1,9 @@
 // Offline support: serve from cache, refresh the cache in the background.
-const CACHE = 'recess-v9';
+const CACHE = 'recess-v10';
 const FILES = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/hoops.js', 'js/levels.js', 'js/sound.js', 'js/store.js',
-  'js/kit.js', 'js/spell.js', 'js/spelling-data.js', 'js/math.js', 'js/circuit.js', 'js/number.js', 'js/gears.js', 'js/spanish.js', 'js/photo.js', 'js/quiz.js', 'js/read.js',
+  'js/kit.js', 'js/spell.js', 'js/spelling-data.js', 'js/math.js', 'js/circuit.js', 'js/number.js', 'js/gears.js', 'js/spanish.js', 'js/photo.js', 'js/quiz.js', 'js/read.js', 'js/castle.js',
   'img/ball.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
