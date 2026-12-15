@@ -78,7 +78,7 @@ function fix(model) {
 }
 // Target: set the switches so the outputs match, then test.
 function target(model, goal) {
-  const ids = model.net.inputs;
+  const ids = model.sp ? spIds(model.sp) : model.net.inputs;
   let v;
   for (let t = 0; t < 40; t++) { v = randStates(ids); if (!same(litOf(model, v), goal)) break; }
   return { ...model, mode: 'target', v, goal };
@@ -376,7 +376,27 @@ function drawBinary(p, v, show) {
 }
 
 // ---------- the game ----------
-export function playCircuit(root, { level, levelNo, onExit, onDone }) {
+// Ages 3–5: one or two switches, spoken prompts, picture buttons.
+export const CIRCUIT_TAP = [
+  { name: 'Light the bulb', art: '💡', why: 'Tap the switch to close the gap!',
+    tip: 'Electricity goes round and round in a loop. Close the switch to finish the loop and light the bulb!',
+    make: () => fix(sp(ser(S('A')), 'one switch')) },
+  { name: 'Two switches', art: '💡', why: 'Both switches must be on.',
+    tip: 'With two switches in a row, both must be on for the bulb to light.',
+    make: () => fix(sp(ser(S('A'), S('B')), 'two in a row')) },
+  { name: 'Will it light?', art: '🤔', why: 'Follow the wire. Is there a gap?',
+    tip: 'Look at the switches. Is the loop closed all the way round? Then the bulb lights!',
+    make: (i) => predict(sp(ser(...LETTERS.slice(0, i < 3 ? 1 : 2).split('').map(S)), 'in a row'), i) },
+  { name: 'Two paths', art: '🛤️', why: 'With two paths, one closed switch is enough.',
+    tip: 'Now the electricity has two paths. Just one switch on is enough to light the bulb!',
+    make: (i) => { const m = sp(par(S('A'), S('B')), 'side by side'); return i % 2 ? fix(m) : predict(m, i); } },
+  { name: 'Switch it on', art: '⚡', why: 'Turn on the switches so the loop is closed.',
+    tip: 'Turn on the right switches, then press the lightning to test your circuit.',
+    make: (i) => target(sp(i % 2 ? par(S('A'), S('B')) : ser(S('A'), S('B')), 'set switches'), [true]) },
+];
+
+export function playCircuit(root, { level, levelNo, track, onExit, onDone }) {
+  const tap = track === 'tap';
   const puzzles = [...Array(ROUND).keys()].map((i) => level.make(i));
 
   root.innerHTML = `
@@ -403,6 +423,7 @@ export function playCircuit(root, { level, levelNo, onExit, onDone }) {
 
   const art = /^</.test(level.art) ? level.art : `<span class="big-emoji">${level.art}</span>`;
   overlay.innerHTML = introCard({ levelNo, name: level.name, tip: level.tip, art: `<div class="lab-art">${art}</div>` });
+  if (tap) { root.querySelector('.play').classList.add('tap'); T.later(() => say(level.tip), 300); }
 
   root.addEventListener('pointerdown', onPointer);
   window.addEventListener('keydown', onKey);
@@ -430,6 +451,7 @@ export function playCircuit(root, { level, levelNo, onExit, onDone }) {
     if (el.dataset.opt != null) { choose(el.dataset.opt, el); }
   }
 
+  const TAP_PROMPT = { predict: 'Will the bulb light up?', fix: 'Tap a switch to light the bulb!', target: 'Turn on the switches, then press the lightning!' };
   const PROMPT = {
     predict: () => 'Will the bulb light?',
     fix: () => 'Flip one switch to light the bulb.',
@@ -449,7 +471,8 @@ export function playCircuit(root, { level, levelNo, onExit, onDone }) {
     v = { ...cur.v };
     missHere = 0; powered = false; slotFill = null;
     why.textContent = '';
-    ask.textContent = PROMPT[cur.mode]();
+    ask.textContent = tap ? TAP_PROMPT[cur.mode] : PROMPT[cur.mode]();
+    if (tap) say(ask.textContent);
     lab.dataset.mode = cur.mode;
     draw();
     controls();
@@ -473,7 +496,9 @@ export function playCircuit(root, { level, levelNo, onExit, onDone }) {
 
   function controls() {
     const m = cur.mode;
-    if (m === 'predict') bar.innerHTML = '<button class="btn btn-green" data-act="yes">💡 Yes, it lights</button><button class="btn btn-blue" data-act="no">No, it stays dark</button>';
+    if (m === 'predict' && tap) bar.innerHTML = '<button class="btn btn-green big-ico" data-act="yes" aria-label="Yes, it lights">💡</button><button class="btn btn-blue big-ico" data-act="no" aria-label="No, it stays dark">🌑</button>';
+    else if (m === 'target' && tap) bar.innerHTML = '<button class="btn btn-green big-ico" data-act="test" aria-label="Test it">⚡</button>';
+    else if (m === 'predict') bar.innerHTML = '<button class="btn btn-green" data-act="yes">💡 Yes, it lights</button><button class="btn btn-blue" data-act="no">No, it stays dark</button>';
     else if (m === 'target' || m === 'binmake') bar.innerHTML = '<button class="btn btn-green" data-act="test">⚡ Test it</button>';
     else if (m === 'read') bar.innerHTML = cur.options.map((n) => `<button class="choice sm" data-opt="${n}">${n}</button>`).join('');
     else if (m === 'binread') bar.innerHTML = cur.options.map((n) => `<button class="choice sm" data-opt="${n}">${n}</button>`).join('');
@@ -542,12 +567,14 @@ export function playCircuit(root, { level, levelNo, onExit, onDone }) {
     if (cur.sp || cur.net) { const b = board.querySelector('.bulb.lit'); if (b) { const r = lab.getBoundingClientRect(), q = b.getBoundingClientRect(); confetti(lab, q.left - r.left + q.width / 2, q.top - r.top + q.height / 2, 12); } }
     if (cur.mode === 'binmake' || cur.mode === 'binread') bump(board.querySelector('.bits'));
     why.textContent = '';
+    if (tap) say(pick(['It lights up!', 'You did it!', 'Bright!']));
     T.later(next, 1300);
   }
   function miss() {
     mistakes += 1; missHere += 1;
     sfx.oops();
     why.textContent = level.why;
+    if (tap) say(level.why);
     wiggle(board);
   }
 

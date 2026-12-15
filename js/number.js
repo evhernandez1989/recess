@@ -293,3 +293,64 @@ export function playNumber(root, { level, levelNo, onExit, onDone }) {
 
   return cleanup;
 }
+
+// ---------- ages 3–5: the same big ideas, with pictures ----------
+// Even/odd as "everyone has a partner", division as fair sharing, patterns,
+// skip counting and equal groups (the start of multiplication).
+const CRITTERS = ['🐧', '🐞', '🐥', '🦆', '🐸', '🐢'];
+const row = (e, n) => `<span class="pics">${e.repeat(n)}</span>`;
+const numOpts = (ans, lo, hi, n = 3) => {
+  const set = new Set([ans]);
+  while (set.size < n) { const x = rand(lo, hi); if (x !== ans) set.add(x); }
+  return [...set].sort((a, b) => a - b).map((x) => ({ v: x, html: `<b class="qnum">${x}</b>` }));
+};
+const COUNT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
+function partners() {
+  const n = rand(2, 10), e = pick(CRITTERS);
+  const pairs = Array.from({ length: Math.ceil(n / 2) }, (_, k) => `<span class="pair">${e.repeat(Math.min(2, n - k * 2))}</span>`).join('');
+  const even = n % 2 === 0;
+  return { say: 'Can everyone hold hands with a partner?', show: `<div class="pairs">${pairs}</div>`,
+    opts: [{ v: 'yes', html: '👫<span>Yes</span>', label: 'Yes' }, { v: 'no', html: '🙋<span>No</span>', label: 'No, one is left over' }], answer: even ? 'yes' : 'no',
+    why: 'Look for one all by itself.', win: even ? `Yes! ${n} is even. Everyone has a partner.` : `Right! ${n} is odd. One is left over.`, label: `${n} even or odd` };
+}
+function share() {
+  const kids = rand(2, 3), each = rand(1, kids === 2 ? 5 : 3), total = kids * each, t = pick(['🍪', '🍓', '🧁', '🍎']);
+  return { say: `Share the treats fairly with ${COUNT_WORDS[kids]} friends. How many does each friend get?`,
+    show: `<div class="share">${row(t, total)}<span class="pics kids">${'🧒'.repeat(kids)}</span></div>`,
+    opts: numOpts(each, 1, 6), answer: each,
+    why: 'Give one to each friend, then again, until the treats are gone.', win: `${total} shared by ${kids} is ${each} each!`, label: `${total} ÷ ${kids}` };
+}
+const PATTERNS = [['🔴', '🔵'], ['⭐', '🌙'], ['🍎', '🍌'], ['🐶', '🐱'], ['❤️', '💛'], ['🔺', '🔷']];
+function pattern(i) {
+  const [a, b] = pick(PATTERNS), c = pick(['⚪', '🌸', '🍇', '🐟'].filter((x) => x !== a && x !== b));
+  const unit = i < 2 ? [a, b] : i < 4 ? [a, a, b] : [a, b, c];
+  const len = unit.length * 2 + rand(0, unit.length - 1);
+  const seq = Array.from({ length: len }, (_, k) => unit[k % unit.length]);
+  const ans = unit[len % unit.length];
+  const choices = shuffle([...new Set([a, b, c])]);
+  return { say: 'What comes next?', show: `<div class="pics seq">${seq.join('')}<span class="qmark">?</span></div>`,
+    opts: choices.map((x) => ({ v: x, html: `<span class="pics">${x}</span>` })), answer: ans,
+    why: 'Point and say the pattern out loud.', label: `pattern ${unit.join('')}` };
+}
+function byTwos() {
+  const n = rand(2, 5), e = pick(['👟', '🧦', '🧤', '👀']);
+  return { say: 'Count by twos! How many in all?', show: `<div class="pairs">${Array.from({ length: n }, () => `<span class="pair">${e}${e}</span>`).join('')}</div>`,
+    opts: numOpts(n * 2, 2, 12), answer: n * 2,
+    why: `Count each pair: ${Array.from({ length: n }, (_, k) => (k + 1) * 2).join(', ')}.`, win: `${Array.from({ length: n }, (_, k) => (k + 1) * 2).join(', ')}!`, label: `${n} pairs` };
+}
+function groups() {
+  const g = rand(2, 3), s = rand(2, 4), e = pick(['⭐', '🌸', '🐞', '🍓']);
+  return { say: `${COUNT_WORDS[g][0].toUpperCase() + COUNT_WORDS[g].slice(1)} groups of ${COUNT_WORDS[s]}. How many in all?`,
+    show: `<div class="pairs">${Array.from({ length: g }, () => `<span class="pair grp">${e.repeat(s)}</span>`).join('')}</div>`,
+    opts: numOpts(g * s, 3, 12), answer: g * s,
+    why: `Count every one. Or count by ${COUNT_WORDS[s]}s!`, win: `${g} groups of ${s} make ${g * s}!`, label: `${g} × ${s}` };
+}
+
+export const NUMBER_TAP = [
+  { name: 'Partners', art: '👫', tip: 'Can everyone find a partner? If yes, the number is even. If one is left over, it is odd.', quiz: true, make: () => partners() },
+  { name: 'Fair share', art: '🍪', tip: 'Share the treats so every friend gets the same number.', quiz: true, make: () => share() },
+  { name: 'Patterns', art: '🔴🔵', tip: 'Patterns repeat. Say them out loud to find what comes next!', quiz: true, make: (i) => pattern(i) },
+  { name: 'Count by twos', art: '🧦', tip: 'Things that come in pairs, like socks, are quick to count by twos: 2, 4, 6!', quiz: true, make: () => byTwos() },
+  { name: 'Equal groups', art: '⭐', tip: 'When every group has the same number, you can count by groups.', quiz: true, make: () => groups() },
+];

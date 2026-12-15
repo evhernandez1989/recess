@@ -1,6 +1,6 @@
 // Gear Works: how gears trade speed for strength. Gears are drawn to scale
 // (radius follows tooth count) and really mesh while they turn.
-import { sfx, unlockAudio } from './sound.js';
+import { sfx, say, unlockAudio } from './sound.js';
 import { hud, introCard, pick, rand, shuffle, bump, wiggle, toast, confetti, timers, ICON } from './kit.js';
 
 const ROUND = 6;
@@ -171,7 +171,28 @@ export const GEAR_LEVELS = [
 export const GEAR_START = { '6-8': 1, '9-11': 1, '12+': 2 };
 
 // ---------- the game ----------
-export function playGears(root, { level, levelNo, onExit, onDone }) {
+// Ages 3–5: which way, and fast or slow, with spoken prompts and picture answers.
+function tapWay(len) {
+  const train = [...Array(len).keys()].map(() => ({ n: pick([12, 16, 20]) }));
+  const { gears } = layout(train);
+  return { train, mark: len - 1, q: 'The motor gear turns this way ↻. Which way will the blue gear turn?', say: 'Which way will the blue gear turn?', opts: ['↻', '↺'], labels: ['clockwise', 'counterclockwise'],
+    answer: gears[len - 1].dir > 0 ? '↻' : '↺', why: 'Gears that touch turn opposite ways.', label: `${len} gears: direction` };
+}
+function tapSpeed() {
+  const big = pick([30, 36, 40]), small = pick([10, 12]);
+  const fast = Math.random() < 0.5;
+  return { train: fast ? [{ n: big }, { n: small }] : [{ n: small }, { n: big }], mark: 1, q: 'Will the blue gear spin fast or slow?', opts: ['🐇', '🐢'], labels: ['fast', 'slow'],
+    answer: fast ? '🐇' : '🐢', why: 'Little gears spin fast. Big gears spin slow.', label: fast ? 'small = fast' : 'big = slow' };
+}
+export const GEAR_TAP = [
+  { name: 'Which way?', art: '↻', tip: 'When two gears touch, they turn opposite ways. Watch them spin!', make: (i) => tapWay(i % 3 === 2 ? 3 : 2) },
+  { name: 'Gear train', art: '⚙️', tip: 'Each gear turns the next one the other way. Follow them one by one!', make: () => tapWay(rand(3, 5)) },
+  { name: 'Fast or slow', art: '🐇', tip: 'A little gear spins fast. A big gear spins slow.', make: () => tapSpeed() },
+  { name: 'Gear helper', art: '🔧', tip: 'Which way, fast or slow? Use everything you know!', make: (i) => (i % 2 ? tapSpeed() : tapWay(rand(2, 4))) },
+];
+
+export function playGears(root, { level, levelNo, track, onExit, onDone }) {
+  const tap = track === 'tap';
   const items = [...Array(ROUND).keys()].map((i) => level.make(i));
 
   root.innerHTML = `
@@ -199,9 +220,10 @@ export function playGears(root, { level, levelNo, onExit, onDone }) {
   const missed = [];
 
   overlay.innerHTML = introCard({ levelNo, name: level.name, tip: level.tip, art: `<span class="big-emoji">${level.art}</span>` });
+  if (tap) { root.querySelector('.play').classList.add('tap'); T.later(() => say(level.tip), 300); }
   root.addEventListener('pointerdown', onPointer);
   window.addEventListener('keydown', onKey);
-  function cleanup() { dead = true; T.stopAll(); window.removeEventListener('keydown', onKey); }
+  function cleanup() { dead = true; T.stopAll(); window.removeEventListener('keydown', onKey); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   function start() { overlay.hidden = true; T.later(next, 200); }
 
   function onKey(e) {
@@ -250,9 +272,10 @@ export function playGears(root, { level, levelNo, onExit, onDone }) {
       bar.innerHTML = `<div class="qcard gans"><div class="ans" aria-live="polite"><span class="typed"></span><span class="hintn"></span></div><span class="unit">${cur.unit || 'turns'}</span></div>`;
     } else {
       show(false);
-      bar.innerHTML = cur.opts.map((o) => `<button class="btn btn-ghost gopt" data-opt="${o}">${o}</button>`).join('');
+      bar.innerHTML = cur.opts.map((o, k) => `<button class="btn btn-ghost gopt" data-opt="${o}"${cur.labels ? ` aria-label="${cur.labels[k]}"` : ''}>${o}</button>`).join('');
     }
     stage.classList.remove('in'); void stage.offsetWidth; stage.classList.add('in');
+    if (tap) say(cur.say || cur.q);
     busy = false;
   }
 
@@ -279,6 +302,7 @@ export function playGears(root, { level, levelNo, onExit, onDone }) {
       dots[i].classList.add('made');
       sfx.swish();
       toast(toastEl, pick(['Smooth!', 'Engineered!', 'Correct!', 'In gear!', 'Nice!']));
+      if (tap) say(cur.why);
       const r = board.getBoundingClientRect();
       confetti(board, r.width / 2, r.height * 0.4, 12);
       T.later(next, 2600);
@@ -287,6 +311,7 @@ export function playGears(root, { level, levelNo, onExit, onDone }) {
     mistakes += 1; missHere += 1;
     sfx.oops();
     why.textContent = cur.why;
+    if (tap) say(cur.why);
     if (btn) { wiggle(btn); btn.disabled = true; btn.classList.add('nope'); }
     else {
       const typedEl = bar.querySelector('.typed');

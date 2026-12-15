@@ -941,3 +941,52 @@ svg.gears { max-width: 100%; max-height: 100%; height: 100%; width: auto; overfl
 .bigview img { max-width: 100%; max-height: 72%; border-radius: 12px; }
 .bigview .cap { color: #fff; font-weight: 800; margin: 0; text-align: center; }
 .bigview .row { display: flex; gap: 12px; }
+
+/* ---------- Picture quiz (Read with Me, Number Lab for 3–5) ---------- */
+.gcard.read { background: linear-gradient(160deg, #4fd88a, #1fa35a); box-shadow: 0 10px 0 var(--green-d); animation-delay: .02s; }
+.gcard.read:active { transform: translateY(8px); box-shadow: 0 2px 0 var(--green-d); }
+.gcard .gbook { animation: bob 2.2s ease-in-out infinite; }
+.gcard .gabc { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-weight: 900; font-size: .24em; color: var(--green-d); background: #fff; border-radius: 10px; padding: 0 .25em; }
+.quiz { background: linear-gradient(180deg, #fff6e6, #ffe3bf); }
+.quiz.numquiz { background: linear-gradient(180deg, #e6fbf6, #c4f1e6); }
+.qboard { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.4vmin, 22px); padding: var(--pad); text-align: center; }
+.qask { display: flex; align-items: center; gap: 12px; max-width: 900px; }
+.qask .ask { margin: 0; font-weight: 900; font-size: clamp(20px, 3.8vmin, 30px); }
+.sayit { flex: none; background: #fff; color: var(--orange-d); box-shadow: 0 5px 0 #0002; }
+.numquiz .sayit { color: #0f8f78; }
+.qshow { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; background: #fff; border-radius: 28px; padding: clamp(10px, 2.4vmin, 22px) clamp(16px, 4vmin, 40px); box-shadow: 0 8px 0 #0001; max-width: 94%; }
+.qshow.in { animation: pop .35s ease-out; }
+.qshow[hidden] { display: none; }
+.pics { font-size: clamp(48px, 10vmin, 84px); line-height: 1.1; letter-spacing: .04em; }
+.qshow .pics.seq { font-size: clamp(34px, 7vmin, 60px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.qmark { display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; border: 4px dashed #f0a24a; border-radius: 16px; color: #f07b1a; font-weight: 900; font-size: .8em; }
+.pairs { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 2vmin, 18px); }
+.pair { font-size: clamp(34px, 7vmin, 58px); background: #eef9f6; border: 3px solid #9fe0d1; border-radius: 22px; padding: 2px 10px; }
+.pair.grp { background: #fff8e1; border-color: #ffd36b; }
+.share { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.share .pics { font-size: clamp(30px, 6vmin, 50px); }
+.share .kids { font-size: clamp(40px, 8vmin, 64px); }
+.qletter { font-size: clamp(54px, 11vmin, 92px); font-weight: 900; line-height: 1; color: var(--ink); }
+.qletter.big { font-size: clamp(90px, 18vmin, 150px); color: var(--orange-d); }
+.qword { font-size: clamp(56px, 12vmin, 104px); font-weight: 900; letter-spacing: .06em; color: var(--ink); }
+.qword .gap { font-style: normal; color: var(--orange); }
+.qsent { font-size: clamp(30px, 6vmin, 52px); font-weight: 900; }
+.qnum { font-size: clamp(50px, 10vmin, 84px); font-weight: 900; }
+.qopts { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(12px, 3vw, 28px); }
+.qopt { border: none; background: #fff; color: var(--ink); font-family: var(--font); border-radius: 26px; box-shadow: 0 8px 0 #0002; min-width: clamp(104px, 21vmin, 170px); min-height: clamp(104px, 21vmin, 170px); padding: 8px 14px; display: grid; place-items: center; touch-action: manipulation; }
+.qopt.in { animation: pop .35s var(--d, 0s) backwards; }
+.qopt:active { transform: translateY(6px); box-shadow: 0 2px 0 #0002; }
+.qopt span:not(.pics) { display: block; font-weight: 900; font-size: 22px; }
+.qopt.right { background: var(--green); color: #fff; box-shadow: 0 8px 0 var(--green-d); }
+.qopt.nope { opacity: .35; }
+.qopt.glow { animation: glow 1s ease-in-out infinite; }
+.qwordbtn { font-size: clamp(34px, 7vmin, 56px); font-weight: 900; }
+.qopts.n4 .qopt { min-width: clamp(120px, 20vmin, 160px); min-height: clamp(90px, 16vmin, 130px); }
+.quiz .why { margin: 0; min-height: 1.3em; font-weight: 800; font-size: clamp(17px, 3vmin, 22px); color: var(--ink-2); }
+@media (max-width: 760px) { .qshow { padding: 10px 16px; } }
+
+/* ---------- Ages 3–5 Circuit Lab and Gear Works ---------- */
+.cbar .btn.big-ico, .big-ico { font-size: clamp(40px, 8vmin, 60px); min-width: clamp(110px, 20vmin, 160px); min-height: clamp(84px, 15vmin, 110px); }
+.gearlab.tap .cbar .gopt { font-size: clamp(44px, 9vmin, 68px); min-width: clamp(110px, 20vmin, 160px); min-height: clamp(84px, 15vmin, 110px); }
+.circuit.tap .ask, .gearlab.tap .ask { font-size: clamp(22px, 4vmin, 32px); }
+.qopt .pics { font-size: clamp(56px, 12vmin, 96px); }

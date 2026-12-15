@@ -5,10 +5,12 @@ import { playHoops } from './hoops.js';
 import { playSpell } from './spell.js';
 import { SPELL_TAP, SPELL_TYPE, SPELL_START } from './spelling-data.js';
 import { playMath, MATH_TAP, MATH_TYPE, MATH_START } from './math.js';
-import { playCircuit, CIRCUIT_LEVELS } from './circuit.js';
-import { playNumber, NUMBER_LEVELS, NUMBER_START } from './number.js';
-import { playGears, GEAR_LEVELS, GEAR_START } from './gears.js';
+import { playCircuit, CIRCUIT_TAP, CIRCUIT_LEVELS } from './circuit.js';
+import { playNumber, NUMBER_LEVELS, NUMBER_START, NUMBER_TAP } from './number.js';
+import { playGears, GEAR_TAP, GEAR_LEVELS, GEAR_START } from './gears.js';
 import { playSpanish, SPANISH_TAP, SPANISH_TYPE, SPANISH_START } from './spanish.js';
+import { playQuiz } from './quiz.js';
+import { READ_LEVELS, READ_START } from './read.js';
 import { playPhoto, showAlbum, deletePlayerPhotos, PHOTO_TAP, PHOTO_TYPE, PHOTO_START } from './photo.js';
 
 const GAMES = {
@@ -31,18 +33,19 @@ const GAMES = {
     noun: 'right first try', good: 'Speedy math!', bestLabel: 'points', practice: 'Facts to practice',
   },
   circuit: {
-    title: () => 'Circuit Lab', sub: () => 'Wire it up, light it up', minAge: 6,
-    levels: () => CIRCUIT_LEVELS, start: () => 1, play: playCircuit,
+    title: () => 'Circuit Lab', sub: () => 'Wire it up, light it up',
+    levels: (t) => (t === 'tap' ? CIRCUIT_TAP : CIRCUIT_LEVELS), start: () => 1, play: playCircuit,
     noun: 'right first try', good: 'Nice wiring!', practice: 'Circuits to practice',
   },
   number: {
-    title: () => 'Number Lab', sub: () => 'Primes, factors and codes', minAge: 6,
-    levels: () => NUMBER_LEVELS, start: (age) => NUMBER_START[age] || 1, play: playNumber,
+    title: () => 'Number Lab', sub: (t) => (t === 'tap' ? 'Partners, sharing, patterns' : 'Primes, factors and codes'),
+    levels: (t) => (t === 'tap' ? NUMBER_TAP : NUMBER_LEVELS), start: (age) => NUMBER_START[age] || 1,
+    play: (root, o) => (o.level.quiz ? playQuiz(root, o, { cls: 'numquiz' }) : playNumber(root, o)),
     noun: 'right first try', good: 'Math whiz!', practice: 'Ideas to practice',
   },
   gears: {
-    title: () => 'Gear Works', sub: () => 'Speed, strength and spin', minAge: 6,
-    levels: () => GEAR_LEVELS, start: (age) => GEAR_START[age] || 1, play: playGears,
+    title: () => 'Gear Works', sub: (t) => (t === 'tap' ? 'Which way? Fast or slow?' : 'Speed, strength and spin'),
+    levels: (t) => (t === 'tap' ? GEAR_TAP : GEAR_LEVELS), start: (age) => GEAR_START[age] || 1, play: playGears,
     noun: 'right first try', good: 'Smooth engineering!', practice: 'Gear setups to practice',
   },
   spanish: {
@@ -50,14 +53,20 @@ const GAMES = {
     levels: (t) => (t === 'tap' ? SPANISH_TAP : SPANISH_TYPE), start: (age) => SPANISH_START[age] || 1, play: playSpanish,
     noun: 'right first try', good: '¡Muy bien!', practice: 'Words to practice',
   },
+  read: {
+    title: () => 'Read with Me', sub: () => 'Sounds, words, sentences', ages: ['3-5', '6-8'],
+    levels: () => READ_LEVELS, start: (age) => READ_START[age] || 1,
+    play: (root, o) => playQuiz(root, o, { cls: 'readquiz', praise: ['Yes!', 'Great reading!', 'You got it!', 'Super!'] }),
+    noun: 'right first try', good: 'Great reading!', practice: 'Words to practice',
+  },
   photo: {
     title: () => 'Photo Class', sub: () => 'Learn to shoot like a pro',
     levels: (t) => (t === 'tap' ? PHOTO_TAP : PHOTO_TYPE), start: (age) => PHOTO_START[age] || 1, play: playPhoto, album: showAlbum,
     noun: 'photos taken', good: 'Great shooting!', practice: 'Lessons',
   },
 };
-// STEM games start at age 6; the tap track (3–5) doesn't see them.
-const shows = (G, track) => !G.minAge || track !== 'tap';
+// A game can be limited to some age bands (Read with Me is for 3–8).
+const shows = (G, p) => !G.ages || G.ages.includes(p.age);
 
 const app = document.getElementById('app');
 const AVATARS = [
@@ -188,6 +197,11 @@ function games(id) {
       <span class="pmeta big">${STAR}<b>${store.totalStars(p)}</b></span>
     </div>
     <div class="games">
+      ${shows(GAMES.read, p) ? `<button class="gcard read" data-game="read">
+        <span class="art"><span class="gbook">📖</span><span class="gabc">abc</span></span>
+        <span class="gname">Read with Me</span>
+        <span class="gsub">${GAMES.read.sub()}</span>
+      </button>` : ''}
       <button class="gcard hoops" data-game="hoops">
         <span class="art"><span class="mini-hoop"></span><img src="img/ball.svg" alt=""></span>
         <span class="gname">${GAMES.hoops.title(track)}</span>
@@ -203,20 +217,20 @@ function games(id) {
         <span class="gname">Math Dash</span>
         <span class="gsub">${GAMES.math.sub(track)}</span>
       </button>
-      ${shows(GAMES.circuit, track) ? `<button class="gcard circuit" data-game="circuit">
+      ${shows(GAMES.circuit, p) ? `<button class="gcard circuit" data-game="circuit">
         <span class="art"><span class="gbulb">💡</span><span class="gbolt">⚡</span></span>
         <span class="gname">Circuit Lab</span>
         <span class="gsub">${GAMES.circuit.sub()}</span>
       </button>` : ''}
-      ${shows(GAMES.number, track) ? `<button class="gcard number" data-game="number">
+      ${shows(GAMES.number, p) ? `<button class="gcard number" data-game="number">
         <span class="art"><span class="gnum">7</span><span class="gnum2">13</span><span class="gnum3">2</span></span>
         <span class="gname">Number Lab</span>
-        <span class="gsub">${GAMES.number.sub()}</span>
+        <span class="gsub">${GAMES.number.sub(track)}</span>
       </button>` : ''}
-      ${shows(GAMES.gears, track) ? `<button class="gcard gears" data-game="gears">
+      ${shows(GAMES.gears, p) ? `<button class="gcard gears" data-game="gears">
         <span class="art"><span class="ggear">⚙️</span><span class="ggear2">⚙️</span></span>
         <span class="gname">Gear Works</span>
-        <span class="gsub">${GAMES.gears.sub()}</span>
+        <span class="gsub">${GAMES.gears.sub(track)}</span>
       </button>` : ''}
       <button class="gcard photo" data-game="photo">
         <span class="art"><span class="gcam">📷</span><span class="gspark">✨</span></span>
