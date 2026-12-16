@@ -1,10 +1,11 @@
 // A picture quiz for little ones: every question is spoken, every answer is a
 // big picture button, and a speaker button says it again. Used by Read with Me
 // and the ages 3–5 Number Lab.
-import { sfx, say, unlockAudio } from './sound.js';
+import { sfx, say, unlockAudio, speaking, hush } from './sound.js';
 import { hud, introCard, pick, wiggle, toast, confetti, timers, ICON } from './kit.js';
 
-// A level gives make(i) → { say, text?, show?, opts: [{ v, html, label? }], answer, why?, win?, label }
+// A level gives make(i) → { say, text?, show?, play?, opts: [{ v, html, label? }], answer, why?, win?, label }
+// play() makes a sound for music questions; it waits until the voice is done.
 export function playQuiz(root, { level, levelNo, track, onExit, onDone }, { cls = '', praise = ['Yes!', 'You got it!', 'Great job!', 'Super!'] } = {}) {
   const ROUND = level.round || 6;
   const items = [...Array(ROUND).keys()].map((i) => level.make(i));
@@ -34,7 +35,14 @@ export function playQuiz(root, { level, levelNo, track, onExit, onDone }, { cls 
   if (track === 'tap') T.later(() => say(level.tip), 300);
   root.addEventListener('pointerdown', onPointer);
 
-  function cleanup() { dead = true; T.stopAll(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  function cleanup() { dead = true; T.stopAll(); hush(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  // Let the voice finish before a music clip, so they don't talk over each other.
+  function afterSpeech(fn) {
+    let waited = 0;
+    const check = () => { if (dead) return; if (speaking() && waited < 9000) { waited += 120; T.later(check, 120); } else fn(); };
+    T.later(check, 350);
+  }
+  function listen() { if (cur?.play) { hush(); cur.play(); } }
   function start() { overlay.hidden = true; T.later(next, 200); }
 
   function onPointer(e) {
@@ -45,7 +53,8 @@ export function playQuiz(root, { level, levelNo, track, onExit, onDone }, { cls 
     const act = btn.dataset.act;
     if (act === 'exit') { cleanup(); onExit(); return; }
     if (act === 'go') { sfx.tap(); start(); return; }
-    if (act === 'say') { if (cur) say(cur.say, true); return; }
+    if (act === 'say') { if (cur) { hush(); say(cur.say, true); if (cur.play) afterSpeech(listen); } return; }
+    if (act === 'listen') { listen(); return; }
     if (busy || btn.disabled) return;
     if (btn.dataset.v != null) choose(btn.dataset.v, btn);
   }
@@ -58,13 +67,15 @@ export function playQuiz(root, { level, levelNo, track, onExit, onDone }, { cls 
     cur = items[i];
     missHere = 0; why.textContent = '';
     ask.textContent = cur.text ?? cur.say;
-    showEl.innerHTML = cur.show || '';
-    showEl.hidden = !cur.show;
+    showEl.innerHTML = (cur.play ? `<button class="listen" data-act="listen" aria-label="Listen again"><span class="ear">🎵</span>Listen</button>` : '') + (cur.show || '');
+    showEl.hidden = !cur.show && !cur.play;
     opts.className = `qopts n${cur.opts.length}`;
     opts.innerHTML = cur.opts.map((o, k) => `<button class="qopt in" data-v="${o.v}" aria-label="${o.label || o.v}">${o.html}</button>`).join('');
     opts.querySelectorAll('.qopt').forEach((b, k) => b.style.setProperty('--d', `${k * 0.07}s`));
     showEl.classList.remove('in'); void showEl.offsetWidth; showEl.classList.add('in');
+    hush();
     say(cur.say);
+    if (cur.play) afterSpeech(listen);
     busy = false;
   }
 
@@ -75,6 +86,7 @@ export function playQuiz(root, { level, levelNo, track, onExit, onDone }, { cls 
       if (missHere === 0) firstTry += 1; else missed.push(cur.label);
       dots[i].classList.add('made');
       sfx.swish();
+      if (cur.done) { hush(); cur.done(); }
       const line = cur.win || pick(praise);
       toast(toastEl, pick(praise));
       why.textContent = cur.win || '';

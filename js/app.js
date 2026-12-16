@@ -12,6 +12,10 @@ import { playSpanish, SPANISH_TAP, SPANISH_TYPE, SPANISH_START } from './spanish
 import { playQuiz } from './quiz.js';
 import { READ_LEVELS, READ_START } from './read.js';
 import { CASTLE_LEVELS, CASTLE_START, castleReward, ownsLevel, dressUp, giftHtml } from './castle.js';
+import { TEA_LEVELS, TEA_START } from './tea.js';
+import { BALL_LEVELS, BALL_START, playBall } from './ball.js';
+import { MUSIC_TAP, MUSIC_TYPE, MUSIC_START } from './music.js';
+import { playSong, freePiano } from './piano.js';
 import { playPhoto, showAlbum, deletePlayerPhotos, PHOTO_TAP, PHOTO_TYPE, PHOTO_START } from './photo.js';
 
 const GAMES = {
@@ -64,8 +68,29 @@ const GAMES = {
     title: () => 'Unicorn Castle', sub: () => 'Read to dress up the princess', ages: ['3-5', '6-8'],
     levels: () => CASTLE_LEVELS, start: (age) => CASTLE_START[age] || 1,
     play: (root, o) => playQuiz(root, o, { cls: 'castlequiz', praise: ['Sparkly!', 'Magical!', 'You got it!', 'Royal reading!'] }),
-    reward: castleReward, room: dressUp,
+    reward: (no) => castleReward(no), room: dressUp, roomLabel: '👗 Dress-up',
     noun: 'right first try', good: 'Magical reading!', practice: 'Words to practice',
+  },
+  tea: {
+    title: () => 'Royal Tea Party', sub: () => 'Count, share and add treats', ages: ['3-5', '6-8'],
+    levels: () => TEA_LEVELS, start: (age) => TEA_START[age] || 1,
+    play: (root, o) => playQuiz(root, o, { cls: 'teaquiz', praise: ['Delightful!', 'Yes!', 'Splendid!', 'You got it!'] }),
+    reward: (no) => castleReward(no, 'tea'), room: dressUp, roomLabel: '👗 Dress-up',
+    noun: 'right first try', good: 'A perfect party!', practice: 'Problems to practice',
+  },
+  ball: {
+    title: () => 'Royal Ball', sub: () => 'Dance to the beat', ages: ['3-5', '6-8'],
+    levels: () => BALL_LEVELS, start: (age) => BALL_START[age] || 1,
+    play: (root, o) => (o.level.song ? playSong(root, o, { cls: 'ballsong' }) : playBall(root, o)),
+    reward: (no) => castleReward(no, 'ball'), room: dressUp, roomLabel: '👗 Dress-up',
+    noun: 'right', good: 'What a dancer!', practice: 'Songs to practice',
+  },
+  music: {
+    title: () => 'Music Room', sub: (t) => (t === 'tap' ? 'High, low, loud, soft' : 'Notes, rhythm and chords'),
+    levels: (t) => (t === 'tap' ? MUSIC_TAP : MUSIC_TYPE), start: (age) => MUSIC_START[age] || 1,
+    play: (root, o) => (o.level.song ? playSong(root, o) : playQuiz(root, o, { cls: 'musicquiz', praise: ['Yes!', 'Great ears!', 'You got it!', 'Bravo!'] })),
+    room: freePiano, roomLabel: '🎹 Free play',
+    noun: 'right first try', good: 'Bravo!', practice: 'Things to practice',
   },
   photo: {
     title: () => 'Photo Class', sub: () => 'Learn to shoot like a pro',
@@ -215,6 +240,16 @@ function games(id) {
         <span class="gname">Unicorn Castle</span>
         <span class="gsub">${GAMES.castle.sub()}</span>
       </button>` : ''}
+      ${shows(GAMES.tea, p) ? `<button class="gcard tea" data-game="tea">
+        <span class="art"><span class="gcup">☕</span><span class="gcake">🧁</span></span>
+        <span class="gname">Royal Tea Party</span>
+        <span class="gsub">${GAMES.tea.sub()}</span>
+      </button>` : ''}
+      ${shows(GAMES.ball, p) ? `<button class="gcard royal" data-game="ball">
+        <span class="art"><span class="gdance">👸</span><span class="gnotes">🎶</span></span>
+        <span class="gname">Royal Ball</span>
+        <span class="gsub">${GAMES.ball.sub()}</span>
+      </button>` : ''}
       <button class="gcard hoops" data-game="hoops">
         <span class="art"><span class="mini-hoop"></span><img src="img/ball.svg" alt=""></span>
         <span class="gname">${GAMES.hoops.title(track)}</span>
@@ -245,6 +280,11 @@ function games(id) {
         <span class="gname">Gear Works</span>
         <span class="gsub">${GAMES.gears.sub(track)}</span>
       </button>` : ''}
+      <button class="gcard music" data-game="music">
+        <span class="art"><span class="gpiano">🎹</span><span class="gnote">🎵</span></span>
+        <span class="gname">Music Room</span>
+        <span class="gsub">${GAMES.music.sub(track)}</span>
+      </button>
       <button class="gcard photo" data-game="photo">
         <span class="art"><span class="gcam">📷</span><span class="gspark">✨</span></span>
         <span class="gname">Photo Class</span>
@@ -288,7 +328,7 @@ function levels(id, game) {
       }).join('')}
     </div>
     ${G.album ? '<div class="albumrow"><button class="btn btn-blue" data-act="album">📷 My photos</button></div>' : ''}
-    ${G.room ? '<div class="albumrow"><button class="btn btn-pink" data-act="room">👗 Dress-up</button></div>' : ''}
+    ${G.room ? `<div class="albumrow"><button class="btn btn-pink" data-act="room">${G.roomLabel}</button></div>` : ''}
   `, 'levelsv');
   fixAvatarBgs();
   on('[data-act="back"]', () => games(id));

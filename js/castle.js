@@ -79,7 +79,7 @@ export const CASTLE_LEVELS = [
 export const CASTLE_START = { '3-5': 1, '6-8': 5 };
 
 // ---------- the Dress-up wardrobe ----------
-const GOWN = { pink: ['#ff8cc0', '#e0457f'], purple: ['#b993ff', '#7c4dff'], rose: ['#ff6b7a', '#c9304a'], starry: ['#4a4fb8', '#2c2f80'], blue: ['#7fd0ff', '#2f8fe0'], mint: ['#7fe8c4', '#1fa37a'], gold: ['#ffd85c', '#d99a00'] };
+const GOWN = { pink: ['#ff8cc0', '#e0457f'], purple: ['#b993ff', '#7c4dff'], rose: ['#ff6b7a', '#c9304a'], starry: ['#4a4fb8', '#2c2f80'], peach: ['#ffc09a', '#e5805a'], silver: ['#e8ebf4', '#9aa3bb'], blue: ['#7fd0ff', '#2f8fe0'], mint: ['#7fe8c4', '#1fa37a'], gold: ['#ffd85c', '#d99a00'] };
 const HAIR = { brown: '#6b3f22', black: '#2a1d18', blond: '#f2c14e', red: '#d4572a' };
 const SKIN = { s1: '#ffdfc0', s2: '#f0bb8e', s3: '#c68a5c', s4: '#8a5a3b' };
 const MANE = { pink: ['#ff8cc0', '#ffb3d6'], lilac: ['#b993ff', '#d9c6ff'], sky: ['#7fd0ff', '#bfe8ff'],
@@ -89,7 +89,8 @@ const MANE = { pink: ['#ff8cc0', '#ffb3d6'], lilac: ['#b993ff', '#d9c6ff'], sky:
 const PARTS = [
   { key: 'dress', label: 'Gown', icon: '👗', items: [
     { v: 'pink', name: 'pink gown' }, { v: 'purple', name: 'purple gown' }, { v: 'rose', name: 'rose red gown' },
-    { v: 'blue', name: 'blue gown', lvl: 2 }, { v: 'gold', name: 'gold gown', lvl: 5 }, { v: 'mint', name: 'mint gown', lvl: 8 }, { v: 'starry', name: 'starry night gown', lvl: 15 }] },
+    { v: 'blue', name: 'blue gown', lvl: 2 }, { v: 'gold', name: 'gold gown', lvl: 5 }, { v: 'mint', name: 'mint gown', lvl: 8 }, { v: 'starry', name: 'starry night gown', lvl: 15 },
+    { v: 'peach', name: 'peach gown', lvl: 9, game: 'tea' }, { v: 'silver', name: 'silver ball gown', lvl: 6, game: 'ball' }] },
   { key: 'crown', label: 'Crown', icon: '👑', items: [
     { v: 'none', name: 'no crown' }, { v: 'tiara', name: 'sparkly tiara', lvl: 1 }, { v: 'flowers', name: 'flower crown', lvl: 6 }, { v: 'royal', name: 'golden crown', lvl: 9 }] },
   { key: 'hair', label: 'Hair', icon: '💇', items: [
@@ -103,17 +104,22 @@ const PARTS = [
   { key: 'pet', label: 'Pet', icon: '🐰', items: [
     { v: 'none', name: 'no pet' }, { v: 'bunny', name: 'bunny' }, { v: 'puppy', name: 'puppy' }, { v: 'kitten', name: 'kitten', lvl: 12 }, { v: 'butterfly', name: 'butterfly friend', lvl: 13 }] },
   { key: 'bg', label: 'Place', icon: '🏞️', items: [
-    { v: 'garden', name: 'sunny garden' }, { v: 'night', name: 'starry night' }, { v: 'castle', name: 'sparkly castle', lvl: 11 }, { v: 'rainbow', name: 'rainbow sky', lvl: 13 }] },
+    { v: 'garden', name: 'sunny garden' }, { v: 'night', name: 'starry night' }, { v: 'castle', name: 'sparkly castle', lvl: 11 }, { v: 'rainbow', name: 'rainbow sky', lvl: 13 },
+    { v: 'tea', name: 'tea party', lvl: 6, game: 'tea' }, { v: 'ballroom', name: 'ballroom', lvl: 2, game: 'ball' }] },
   { key: 'extra', label: 'Magic', icon: '✨', multi: true, items: [
-    { v: 'wings', name: 'unicorn wings', lvl: 7 }, { v: 'wand', name: 'magic wand', lvl: 10 }] },
+    { v: 'wings', name: 'unicorn wings', lvl: 7 }, { v: 'wand', name: 'magic wand', lvl: 10 },
+    { v: 'necklace', name: 'pearl necklace', lvl: 3, game: 'tea' }, { v: 'pwings', name: 'fairy wings', lvl: 4, game: 'ball' }] },
 ];
 const START_LOOK = { dress: 'pink', crown: 'none', hair: 'brown', style: 'long', skin: 's1', mane: 'pink', pet: 'none', bg: 'garden', extra: [] };
 const PET = { bunny: '🐰', puppy: '🐶', kitten: '🐱', butterfly: '🦋' };
 
 // What finishing level `no` earns, if anything.
-export function castleReward(no) {
+// Items can come from the other princess games too (`game`: 'tea' or 'ball').
+export const GAME_BADGE = { castle: '', tea: '☕', ball: '💃' };
+const GAME_NAME = { castle: 'Unicorn Castle', tea: 'Tea Party', ball: 'Royal Ball' };
+export function castleReward(no, game = 'castle') {
   const got = [];
-  for (const part of PARTS) for (const it of part.items) if (it.lvl === no) got.push({ ...it, part: part.key });
+  for (const part of PARTS) for (const it of part.items) if (it.lvl === no && (it.game || 'castle') === game) got.push({ ...it, part: part.key });
   if (!got.length) return null;
   return { ...got[0], name: got.map((g) => g.name).join(' and a ') };
 }
@@ -126,6 +132,12 @@ function lookOf(h) {
   // The castle used to be a Magic extra; now it's a place.
   if (look.extra.includes('castle')) { look.extra = look.extra.filter((x) => x !== 'castle'); if (!h.look?.bg) look.bg = 'castle'; }
   return look;
+}
+
+// The player's own princess, for the other princess games.
+export function princessFor(player) {
+  const look = lookOf(player.progress?.castle || {});
+  return `<svg class="princess-svg" viewBox="20 8 170 300" aria-hidden="true">${princessSvg(look)}</svg>`;
 }
 
 // ---------- drawing ----------
@@ -156,8 +168,13 @@ function princessSvg(look) {
   }[look.style] || '';
   const stars = look.dress === 'starry' ? [[64, 250], [92, 224], [118, 258], [140, 236], [100, 268], [76, 206], [128, 200]]
     .map(([x, y]) => `<path d="M${x} ${y - 5} L${x + 1.5} ${y - 1.5} L${x + 5} ${y} L${x + 1.5} ${y + 1.5} L${x} ${y + 5} L${x - 1.5} ${y + 1.5} L${x - 5} ${y} L${x - 1.5} ${y - 1.5} Z" fill="#fff6b0"/>`).join('') : '';
+  const wings = look.extra.includes('pwings') ? `<g class="pwings"><ellipse cx="58" cy="150" rx="34" ry="20" transform="rotate(-35 58 150)" fill="#cdefff" fill-opacity=".85" stroke="#9fd8f5" stroke-width="2"/>
+      <ellipse cx="142" cy="150" rx="34" ry="20" transform="rotate(35 142 150)" fill="#cdefff" fill-opacity=".85" stroke="#9fd8f5" stroke-width="2"/>
+      <ellipse cx="66" cy="182" rx="22" ry="13" transform="rotate(30 66 182)" fill="#f2d9ff" fill-opacity=".85"/><ellipse cx="134" cy="182" rx="22" ry="13" transform="rotate(-30 134 182)" fill="#f2d9ff" fill-opacity=".85"/></g>` : '';
+  const pearls = look.extra.includes('necklace') ? [[84, 145], [90, 149], [96, 151], [102, 151], [108, 149], [114, 145]]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#fffaf0" stroke="#d9cbb0" stroke-width="1"/>`).join('') : '';
   return `<g class="princess">
-    ${back}
+    ${wings}${back}
     <rect x="90" y="120" width="20" height="26" rx="8" fill="${S}"/>
     <path d="M74 152 Q54 182 60 214" stroke="${S}" stroke-width="13" stroke-linecap="round" fill="none"/>
     <path d="M126 152 Q146 182 140 ${wand ? 200 : 214}" stroke="${S}" stroke-width="13" stroke-linecap="round" fill="none"/>
@@ -169,6 +186,7 @@ function princessSvg(look) {
     <path d="M78 171 Q100 179 122 171" stroke="${Dd}" stroke-width="6" fill="none" stroke-linecap="round"/>
     <circle cx="100" cy="176" r="5" fill="#ffffff" stroke="${Dd}" stroke-width="2"/>
     <circle cx="74" cy="150" r="12" fill="${D}"/><circle cx="126" cy="150" r="12" fill="${D}"/>
+    ${pearls}
     <circle cx="60" cy="216" r="7" fill="${S}"/><circle cx="140" cy="${wand ? 202 : 216}" r="7" fill="${S}"/>
     ${wand ? `<path d="M140 202 L164 150" stroke="#c98f00" stroke-width="5" stroke-linecap="round"/>
       <path d="M166 128 L171 141 L185 141 L174 149 L178 163 L166 155 L154 163 L158 149 L147 141 L161 141 Z" fill="#ffd23f" stroke="#c98f00" stroke-width="2.5" stroke-linejoin="round" class="twinkle"/>` : ''}
@@ -216,8 +234,8 @@ function unicornSvg(look) {
 
 function sceneSvg(look) {
   const bg = look.bg, castle = bg === 'castle', night = bg === 'night';
-  const SKY = { garden: '#d8f1ff', night: '#2b2d6e', castle: '#f4dcff', rainbow: '#e3f4ff' };
-  const GRASS = { garden: '#9fe3a6', night: '#3f8f77', castle: '#c7f0d8', rainbow: '#a8e9b0' };
+  const SKY = { garden: '#d8f1ff', night: '#2b2d6e', castle: '#f4dcff', rainbow: '#e3f4ff', tea: '#fff1dc', ballroom: '#ffe9c7' };
+  const GRASS = { garden: '#9fe3a6', night: '#3f8f77', castle: '#c7f0d8', rainbow: '#a8e9b0', tea: '#a9e6a0', ballroom: '#d9c2f0' };
   const sparkle = (x, y, s) => `<path class="twinkle" d="M${x} ${y - s} L${x + s * 0.3} ${y - s * 0.3} L${x + s} ${y} L${x + s * 0.3} ${y + s * 0.3} L${x} ${y + s} L${x - s * 0.3} ${y + s * 0.3} L${x - s} ${y} L${x - s * 0.3} ${y - s * 0.3} Z" fill="#fff6b0"/>`;
   return `<svg class="scene" viewBox="0 0 480 330" role="img" aria-label="Your princess and unicorn">
     <rect x="-600" y="-600" width="1680" height="1530" fill="${SKY[bg] || SKY.garden}"/>
@@ -225,7 +243,15 @@ function sceneSvg(look) {
       <rect x="150" y="90" width="180" height="170"/><rect x="128" y="50" width="44" height="210"/><rect x="308" y="50" width="44" height="210"/><rect x="215" y="30" width="50" height="230"/>
       <path d="M124 52 L150 10 L176 52 Z M304 52 L330 10 L356 52 Z M211 32 L240 -14 L269 32 Z" fill="#ffb3d6"/>
       <path d="M222 260 L222 214 Q240 196 258 214 L258 260 Z" fill="#e2c6ff"/></g>
-      ${sparkle(60, 50, 12)}${sparkle(420, 70, 14)}${sparkle(380, 24, 8)}${sparkle(100, 120, 8)}${sparkle(450, 170, 9)}` : night ?
+      ${sparkle(60, 50, 12)}${sparkle(420, 70, 14)}${sparkle(380, 24, 8)}${sparkle(100, 120, 8)}${sparkle(450, 170, 9)}` : bg === 'tea' ?
+      `<path d="M-100 30 Q240 80 580 30" stroke="#c98a3d" stroke-width="2" fill="none"/>
+      ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => `<path d="M${-20 + k * 62} ${36 + Math.sin(k / 8 * Math.PI) * 18} l18 0 l-9 22 Z" fill="${['#ff8cc0', '#ffd85c', '#7fd0ff', '#b993ff'][k % 4]}"/>`).join('')}
+      <rect x="170" y="214" width="140" height="14" rx="6" fill="#ffffff"/><path d="M174 226 L306 226 L296 290 L184 290 Z" fill="#ffd1e6"/>
+      <text x="200" y="212" font-size="26" text-anchor="middle">🍰</text><text x="240" y="212" font-size="26" text-anchor="middle">🧁</text><text x="278" y="212" font-size="26" text-anchor="middle">☕</text>` : bg === 'ballroom' ?
+      `${[60, 180, 300, 420].map((x) => `<path d="M${x - 34} 230 L${x - 34} 110 Q${x} 60 ${x + 34} 110 L${x + 34} 230 Z" fill="#cfe9ff" stroke="#e8c98a" stroke-width="5"/>`).join('')}
+      <line x1="240" y1="-10" x2="240" y2="40" stroke="#c98f00" stroke-width="3"/><path d="M196 44 Q240 76 284 44 Z" fill="#ffd23f"/>
+      ${[204, 222, 240, 258, 276].map((x) => `<circle cx="${x}" cy="62" r="5" fill="#fff6b0"/>`).join('')}
+      ${sparkle(120, 40, 8)}${sparkle(360, 44, 8)}` : night ?
       `<circle cx="410" cy="60" r="28" fill="#fff6c8"/><circle cx="398" cy="52" r="26" fill="#2b2d6e"/>
       ${[[40, 40, 7], [120, 90, 5], [200, 30, 8], [300, 70, 6], [460, 140, 7], [250, 140, 4], [-60, 120, 6], [540, 40, 7]].map(([x, y, r]) => sparkle(x, y, r)).join('')}` : bg === 'rainbow' ?
       `${['#ff6b6b', '#ff9d42', '#ffd23f', '#4fd88a', '#5aa7ff', '#a07bff'].map((c, k) => `<path d="M${10 + k * 14} 300 A ${230 - k * 14} ${230 - k * 14} 0 0 1 ${470 - k * 14} 300" stroke="${c}" stroke-width="14" fill="none"/>`).join('')}
@@ -246,9 +272,9 @@ function swatch(part, v, look = START_LOOK) {
   if (part === 'mane') return v === 'rainbow' ? '<i class="sw rainbow"></i>' : `<i class="sw" data-c="${MANE[v][0]}"></i>`;
   if (part === 'pet') return v === 'none' ? '<i class="sw none">✕</i>' : `<span class="swemo">${PET[v]}</span>`;
   if (part === 'style') return `<svg viewBox="26 30 148 148" class="swsvg face" aria-hidden="true">${princessSvg({ ...look, style: v, crown: 'none', extra: [] })}</svg>`;
-  if (part === 'bg') return `<span class="swemo">${{ garden: '🌻', night: '🌙', castle: '🏰', rainbow: '🌈' }[v]}</span>`;
+  if (part === 'bg') return `<span class="swemo">${{ garden: '🌻', night: '🌙', castle: '🏰', rainbow: '🌈', tea: '☕', ballroom: '💃' }[v]}</span>`;
   if (part === 'crown') return v === 'none' ? '<i class="sw none">✕</i>' : `<svg viewBox="56 8 88 78" class="swsvg" aria-hidden="true">${crownSvg(v)}</svg>`;
-  return `<span class="swemo">${{ wings: '🕊️', wand: '⭐' }[v]}</span>`;
+  return `<span class="swemo">${{ wings: '🕊️', wand: '⭐', necklace: '💎', pwings: '🧚' }[v]}</span>`;
 }
 
 // ---------- the Dress-up room ----------
@@ -257,7 +283,8 @@ export function dressUp(root, { player, track, onExit }) {
   const look = lookOf(h);
   let tab = 'dress';
 
-  function owned(it) { return !it.lvl || ownsLevel(h, it.lvl); }
+  function owned(it) { const g = it.game ? player.progress?.[it.game] : h; return !it.lvl || (!!g && ownsLevel(g, it.lvl)); }
+  const where = (it) => `${GAME_NAME[it.game || 'castle']} level ${it.lvl}`;
   function draw() {
     const part = PARTS.find((p) => p.key === tab);
     root.innerHTML = `
@@ -271,10 +298,10 @@ export function dressUp(root, { player, track, onExit }) {
       <div class="closet" role="group" aria-label="${part.label}">${part.items.map((it) => {
         const ok = owned(it);
         const on = part.multi ? look.extra.includes(it.v) : look[part.key] === it.v;
-        return `<button class="ditem${on ? ' on' : ''}${ok ? '' : ' locked'}" data-v="${it.v}" aria-pressed="${on}" aria-label="${ok ? it.name : `Locked: finish level ${it.lvl}`}">
-          ${swatch(part.key, it.v, look)}${ok ? '' : `<span class="lock">🔒<small>${it.lvl}</small></span>`}</button>`;
+        return `<button class="ditem${on ? ' on' : ''}${ok ? '' : ' locked'}" data-v="${it.v}" aria-pressed="${on}" aria-label="${ok ? it.name : `Locked: finish ${where(it)}`}">
+          ${swatch(part.key, it.v, look)}${ok ? '' : `<span class="lock">🔒<small>${GAME_BADGE[it.game || 'castle']}${it.lvl}</small></span>`}</button>`;
       }).join('')}</div>
-      <p class="dhint">${part.items.some((it) => !owned(it)) ? 'Finish Unicorn Castle levels to unlock the 🔒 ones!' : 'Tap to try them on!'}</p>
+      <p class="dhint">${part.items.some((it) => !owned(it)) ? 'Play Unicorn Castle, Tea Party (☕) and Royal Ball (💃) to unlock the 🔒 ones!' : 'Tap to try them on!'}</p>
     </section>`;
     root.querySelectorAll('.sw[data-c]').forEach((el) => el.style.setProperty('--c', el.dataset.c));
   }
@@ -289,7 +316,7 @@ export function dressUp(root, { player, track, onExit }) {
     if (btn.dataset.v == null) return;
     const part = PARTS.find((p) => p.key === tab);
     const it = part.items.find((x) => x.v === btn.dataset.v);
-    if (!owned(it)) { sfx.oops(); wiggle(btn); say(`Finish level ${it.lvl} to unlock the ${it.name}!`, true); return; }
+    if (!owned(it)) { sfx.oops(); wiggle(btn); say(`Finish ${where(it)} to unlock the ${it.name}!`, true); return; }
     if (part.multi) {
       look.extra = look.extra.includes(it.v) ? look.extra.filter((x) => x !== it.v) : [...look.extra, it.v];
     } else look[part.key] = it.v;

@@ -190,3 +190,73 @@ export function sayIn(text, lang) {
   setTimeout(() => { if (live === u) { speechSynthesis.resume(); speechSynthesis.speak(u); } }, 60);
   return true;
 }
+
+// ---------- music ----------
+// A soft piano-like voice built from three sine/triangle partials, plus a clap.
+// Everything scheduled here can be stopped at once with hush().
+const playing = new Set();
+const track = (node, end) => { playing.add(node); node.onended = () => playing.delete(node); node.stop(end); };
+export const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
+export const audioNow = () => (ctx ? ctx.currentTime : 0);
+export const audioLatency = () => (ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0);
+export const musicReady = () => !!ctx && soundOn;
+
+export function note(freq, { when = 0, dur = 0.6, vol = 0.22 } = {}) {
+  if (!soundOn || !ctx) return;
+  const t = ctx.currentTime + when;
+  const end = t + Math.max(0.15, dur) + 0.35;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(vol * 0.45, t + 0.18);
+  g.gain.setValueAtTime(vol * 0.45, t + Math.max(0.18, dur));
+  g.gain.exponentialRampToValueAtTime(0.0001, end);
+  const f = ctx.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = Math.min(9000, freq * 7);
+  g.connect(f).connect(ctx.destination);
+  for (const [type, mult, part] of [['triangle', 1, 1], ['sine', 2, 0.28], ['sine', 3, 0.1]]) {
+    const o = ctx.createOscillator();
+    const og = ctx.createGain();
+    o.type = type;
+    o.frequency.value = freq * mult;
+    og.gain.value = part;
+    o.connect(og).connect(g);
+    o.start(t);
+    track(o, end);
+  }
+}
+
+export function clap({ when = 0, vol = 0.35 } = {}) {
+  if (!soundOn || !ctx) return;
+  const t = ctx.currentTime + when;
+  const len = Math.floor(ctx.sampleRate * 0.12);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.9;
+  const g = ctx.createGain();
+  g.gain.value = vol;
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(t);
+  track(src, t + 0.15);
+  const o = ctx.createOscillator();
+  const og = ctx.createGain();
+  o.frequency.setValueAtTime(180, t);
+  o.frequency.exponentialRampToValueAtTime(60, t + 0.1);
+  og.gain.setValueAtTime(vol * 0.6, t);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  o.connect(og).connect(ctx.destination);
+  o.start(t);
+  track(o, t + 0.14);
+}
+
+export function hush() {
+  playing.forEach((n) => { try { n.stop(); } catch { /* already stopped */ } });
+  playing.clear();
+}
+export const speaking = () => canSpeak() && (speechSynthesis.speaking || speechSynthesis.pending);
+export const audioRunning = () => !!ctx && ctx.state === 'running';
