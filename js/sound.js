@@ -15,6 +15,36 @@ export function unlockAudio() {
   if (ctx && ctx.state === 'suspended') ctx.resume();
 }
 
+// Phones only count a finished tap (finger lifted), not a touch starting, as
+// permission to make sound, so the games' pointerdown taps aren't enough there.
+// On the first real tap: wake the audio, play a silent blip (older iPhones need
+// it), speak a silent word so later speech is allowed, and ask iPhones to play
+// through the silent switch.
+let primed = false;
+function onGesture() {
+  unlockAudio();
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch { /* not supported */ }
+  if (primed) return;
+  primed = true;
+  if (ctx) {
+    const b = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = b;
+    src.connect(ctx.destination);
+    src.start(0);
+  }
+  if ('speechSynthesis' in window && !speechSynthesis.speaking) {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  }
+}
+if (typeof window !== 'undefined') {
+  for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(ev, onGesture, { capture: true, passive: true });
+  // A phone that locks or switches apps suspends audio; wake it on the next tap.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') primed = false; });
+}
+
 function tone(freq, dur, { type = 'sine', vol = 0.15, when = 0, slide = 0 } = {}) {
   if (!soundOn || !ctx) return;
   const t = ctx.currentTime + when;
