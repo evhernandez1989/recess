@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import { AGES, ageInfo, levelsFor } from './levels.js';
-import { sfx, say, setSound, setVoice, setVoiceChoice, voices, currentVoice, unlockAudio, canSpeak } from './sound.js';
+import { sfx, say, setSound, setVoice, setVoiceChoice, voices, currentVoice, unlockAudio, canSpeak, soundInfo, speechTest } from './sound.js';
 import { playHoops } from './hoops.js';
 import { playSpell } from './spell.js';
 import { SPELL_TAP, SPELL_TYPE, SPELL_START } from './spelling-data.js';
@@ -472,12 +472,28 @@ function parents() {
         <p class="muted vnote">Voices come from the tablet itself, so the list differs on each device. Recess picks the most natural one; choose another here if you like it better.</p>
       </div>` : ''}
 
+      <h2>Sound check</h2>
+      <p class="muted">Quiet voice on a phone or tablet? Tap these and read what it says below.</p>
+      <div class="chkrow">
+        <button class="btn btn-ghost sm" data-act="chk-beep">🔔 Beep</button>
+        <button class="btn btn-ghost sm" data-act="chk-own">🗣️ Device's own voice</button>
+        <button class="btn btn-ghost sm" data-act="chk-recess">🗣️ Recess voice</button>
+      </div>
+      <pre class="chklog" aria-live="polite"></pre>
+
       <h2>Privacy</h2>
       <p class="muted">Recess has no accounts, ads or tracking. Names, progress and Photo Class pictures are saved only in this browser on this tablet and never sent anywhere. Clearing the browser's data, or removing a player here, erases them.</p>
       <p class="muted">Tip: a Bluetooth keyboard makes Typing Hoops and the harder Spelling Bee levels feel like the real thing. Add Recess to the home screen from the browser menu.</p>
     </div>
   `, 'parentsv');
   fixAvatarBgs();
+  const chk = app.querySelector('.chklog');
+  const log = (t) => { chk.textContent += `${t}\n`; };
+  const info = () => { chk.textContent = `${soundInfo().join('\n')}\n\n`; };
+  info();
+  on('[data-act="chk-beep"]', () => { unlockAudio(); info(); sfx.cheer(); log('🔔 Played a beep. Heard it? Then sound works.'); });
+  on('[data-act="chk-own"]', () => { unlockAudio(); info(); speechTest(false, log); });
+  on('[data-act="chk-recess"]', () => { unlockAudio(); info(); speechTest(true, log); });
   on('[data-act="back"]', who);
   on('[data-set]', (el) => {
     store.setSetting(el.dataset.set, el.checked);

@@ -1,5 +1,5 @@
-// Offline support: serve from cache, refresh the cache in the background.
-const CACHE = 'recess-v13';
+// Offline support: network first, cache as the fallback.
+const CACHE = 'recess-v14';
 const FILES = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/hoops.js', 'js/levels.js', 'js/sound.js', 'js/store.js',
@@ -35,11 +35,15 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
+  // Code and pictures: network first too (so fixes reach tablets on the next
+  // visit), falling back to the cache when offline or slow.
   e.respondWith(
     caches.open(CACHE).then(async (c) => {
-      const hit = await c.match(e.request, { ignoreSearch: true });
-      const fresh = fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
-      return hit || fresh;
+      try {
+        const r = await Promise.race([fetch(e.request), new Promise((_, no) => setTimeout(no, 4000))]);
+        if (r.ok) c.put(e.request, r.clone());
+        return r;
+      } catch { return (await c.match(e.request, { ignoreSearch: true })) || Response.error(); }
     }),
   );
 });

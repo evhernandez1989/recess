@@ -1133,3 +1133,5 @@ svg.gears { max-width: 100%; max-height: 100%; height: 100%; width: auto; overfl
 .tapbtn { flex: none; margin: 0 auto var(--pad); border: none; border-radius: 999px; background: var(--pink); color: #fff; font-weight: 900; font-size: clamp(28px, 6vmin, 44px); padding: clamp(16px, 3vmin, 26px) clamp(40px, 10vw, 90px); box-shadow: 0 10px 0 var(--pink-d); touch-action: none; }
 .tapbtn.hit { animation: taphit .18s ease-out; }
 @keyframes taphit { 0% { transform: translateY(8px) scale(.96); box-shadow: 0 2px 0 var(--pink-d); } 100% { transform: none; } }
+.chkrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.chklog { white-space: pre-wrap; font: 14px/1.45 ui-monospace, Menlo, monospace; background: #f4f6fc; border-radius: 12px; padding: 10px 12px; color: var(--ink); min-height: 3em; user-select: text; -webkit-user-select: text; }

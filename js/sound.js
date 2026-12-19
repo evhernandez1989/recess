@@ -177,7 +177,7 @@ export function say(text, force = false) {
   if (!chosen) pickVoice();
   clearTimeout(watchdog);
   const busy = speechSynthesis.speaking || speechSynthesis.pending;
-  speechSynthesis.cancel();
+  if (busy) speechSynthesis.cancel();
   const u = utter(text, chosen);
   live = u;
   let started = false;
@@ -290,3 +290,39 @@ export function hush() {
 }
 export const speaking = () => canSpeak() && (speechSynthesis.speaking || speechSynthesis.pending);
 export const audioRunning = () => !!ctx && ctx.state === 'running';
+
+// ---------- Sound check (Grown-ups page) ----------
+// Plain facts about this device's sound and voices, for troubleshooting.
+export function soundInfo() {
+  const ua = navigator.userAgent;
+  const device = /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Silk|KF[A-Z]{2,4}/.test(ua) ? 'Fire tablet' : /Android/.test(ua) ? 'Android' : 'computer';
+  const inApp = /FBAN|FBAV|Instagram|Line\/|GSA\/|; wv\)/.test(ua) ? ' (inside another app\'s browser)' : '';
+  const all = canSpeak() ? speechSynthesis.getVoices() : [];
+  return [
+    `Device: ${device}${inApp}`,
+    `Read-aloud setting: ${voiceOn ? 'on' : 'OFF'} · Sound setting: ${soundOn ? 'on' : 'OFF'}`,
+    `Speech built in: ${canSpeak() ? 'yes' : 'NO'}`,
+    `Voices on this device: ${all.length} (${all.filter((v) => /^en/i.test(v.lang)).length} English)`,
+    `Recess voice: ${chosen ? `${chosen.name} (${chosen.lang})` : 'device default'}${broken.size ? ` · skipped: ${[...broken].join(', ')}` : ''}`,
+    `Audio: ${ctx ? ctx.state : 'not started yet'}${navigator.audioSession ? ` · session: ${navigator.audioSession.type}` : ''}`,
+  ];
+}
+
+// Speak a test line right inside the tap (phones need that), reporting what happens.
+export function speechTest(useRecessVoice, log) {
+  if (!canSpeak()) { log('This browser has no speech. Try opening the site in Safari or Chrome itself.'); return; }
+  if (!chosen) pickVoice();
+  clearTimeout(watchdog);
+  // Cancelling right before speaking makes some browsers drop the new line.
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  speechSynthesis.resume();
+  const v = useRecessVoice ? chosen : null;
+  const u = utter(useRecessVoice ? 'Hello! This is the Recess voice.' : 'Hello! This is the phone\'s own voice.', v);
+  live = u;
+  let started = false;
+  u.onstart = () => { started = true; log(`▶ Speaking with ${v ? v.name : 'the default voice'}…`); };
+  u.onend = () => log(started ? '✓ Finished speaking. If you heard nothing, check the volume and silent switch.' : '✗ Ended without speaking.');
+  u.onerror = (e) => log(`✗ Speech error: ${e.error}`);
+  speechSynthesis.speak(u);
+  setTimeout(() => { if (!started) log('✗ No speech started after 3 seconds.'); }, 3000);
+}
